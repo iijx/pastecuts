@@ -85,7 +85,7 @@ class TagViewModel: ObservableObject {
   
   // MARK: - Private Methods
   
-  private func loadTags() {
+  func loadTags() {
     if let loadedTags = storageService.loadTags() {
       self.tags = loadedTags
     } else {

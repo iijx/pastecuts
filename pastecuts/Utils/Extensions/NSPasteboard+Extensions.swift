@@ -7,6 +7,11 @@
 
 import AppKit
 
+// 定义自定义的 NSPasteboard.PasteboardType
+extension NSPasteboard.PasteboardType {
+    static let customType = NSPasteboard.PasteboardType("com.yourapp.pastecuts.customType")
+}
+
 extension NSPasteboard.PasteboardType {
     static let fileURL = NSPasteboard.PasteboardType("public.file-url")
     static let fileURLs = NSPasteboard.PasteboardType("public.file-urls")
