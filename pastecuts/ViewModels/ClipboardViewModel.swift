@@ -8,6 +8,7 @@
 import Foundation
 import Combine
 import SwiftUI
+import AppKit // For NSPasteboard, NSImage, CGEvent related functionalities
 
 class ClipboardViewModel: ObservableObject {
   static let shared = ClipboardViewModel()
@@ -108,6 +109,69 @@ class ClipboardViewModel: ObservableObject {
     
     return filtered
   }
+
+  // MARK: - Clipboard Actions
+
+  func copyItemToClipboard(_ item: ClipboardItem) {
+    let pasteboard = NSPasteboard.general
+    pasteboard.clearContents()
+
+    if item.contents.count == 1 {
+      switch item.contents[0] {
+      case let .text(text):
+        pasteboard.setString(text, forType: .string)
+      case let .image(data):
+        if let nsImage = NSImage(data: data) {
+          pasteboard.writeObjects([nsImage])
+        }
+      case let .file(url):
+        // For a single file, it's often better to write as a file URL array
+        // pasteboard.setString(url.absoluteString, forType: .fileURL) // Deprecated way
+        pasteboard.writeObjects([url as NSURL])
+      }
+    } else {
+      // Handle multiple files by writing an array of file URLs
+      let fileURLs = item.contents.compactMap { content -> URL? in
+        if case let .file(url) = content {
+          return url
+        }
+        return nil
+      }
+      if !fileURLs.isEmpty {
+        pasteboard.writeObjects(fileURLs as [NSPasteboardWriting])
+      }
+    }
+
+    // You might want a custom type to identify that this was copied by your app
+    // pasteboard.setString("pastecuts", forType: .customType) // Assuming .customType is defined elsewhere
+    ToastManager.shared.showToast(message: "复制成功！")
+  }
+
+  func pasteItem(_ item: ClipboardItem) {
+    copyItemToClipboard(item)
+    simulatePasteCommand()
+    // Optionally, hide the app window after pasting
+    // WindowManager.shared.hideWindow()
+  }
+
+  func pasteItemAsPlainText(_ item: ClipboardItem) {
+    if case let .text(text) = item.contents.first { // Assuming first content is primary if multiple
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        simulatePasteCommand()
+        // Optionally, hide the app window after pasting
+        // WindowManager.shared.hideWindow()
+    } else if item.contents.first != nil {
+        // If the first item is not text but exists, perhaps just copy it normally and paste
+        // Or show a toast "Cannot paste as plain text"
+        copyItemToClipboard(item) // Fallback to normal copy
+        simulatePasteCommand()
+        ToastManager.shared.showToast(message: "内容非文本，已常规粘贴")
+    } else {
+        ToastManager.shared.showToast(message: "无内容可粘贴")
+    }
+  }
   
   // MARK: - Private Methods
   
@@ -141,5 +205,23 @@ class ClipboardViewModel: ObservableObject {
     }
     
     return true
+  }
+
+  private func simulatePasteCommand() {
+    // Ensure accessibility permissions are granted for this to work reliably.
+    // Using new CGEventSource(stateID: .hidSystemState) is recommended for modern macOS
+    let source = CGEventSource(stateID: .hidSystemState)
+
+    // Simulate Command-V (keydown)
+    if let eventDown = CGEvent(keyboardEventSource: source, virtualKey: 0x09, keyDown: true) { // 0x09 is kVK_ANSI_V
+      eventDown.flags = .maskCommand
+      eventDown.post(tap: .cghidEventTap)
+    }
+
+    // Simulate Command-V (keyup)
+    if let eventUp = CGEvent(keyboardEventSource: source, virtualKey: 0x09, keyDown: false) {
+      eventUp.flags = .maskCommand
+      eventUp.post(tap: .cghidEventTap)
+    }
   }
 }

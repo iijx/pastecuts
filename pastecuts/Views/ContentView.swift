@@ -18,13 +18,7 @@ struct ContentView: View {
   // MARK: - 视图
 
   var body: some View {
-    // HStack(spacing: 0) {
-    //   // 左侧菜单
-    //   sidebarView
-    //   // 主内容区域
-    // }
     mainContentArea
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
       .onAppear(perform: setupInitialState)
   }
 
@@ -34,22 +28,28 @@ struct ContentView: View {
   //   LeftMenuView()
   // }
   private var mainContentArea: some View {
-    VStack(spacing: 16) {
-      // 顶部菜单
-      TopMenuView(searchText: $searchText)
-        .frame(maxWidth: .infinity)
+    ZStack {
+        // Layer 1: Frosted glass effect for content behind the window
+        VisualEffectView(material: .hudWindow, blendingMode: .behindWindow)
+            .edgesIgnoringSafeArea(.all) // Cover entire window area
 
-      // 主内容视图
-      MainView(searchText: $searchText)
-        .frame(maxHeight: .infinity)
+        // Layer 2: Primary background color with slight transparency
+        // Adjust opacity (e.g., 0.9 to 0.98) to control how much blur shows through.
+        // Higher opacity means more solid AppBg, less visible blur.
+        Color("AppBg")
+            .opacity(0.7) // Example: 95% opaque AppBg, 5% blur visibility
+            .edgesIgnoringSafeArea(.all)
+
+        // Layer 3: Actual content
+        VStack(spacing: 16) {
+          // 顶部菜单
+          TopMenuView(searchText: $searchText)
+
+          // 主内容视图
+          MainView(searchText: $searchText)
+        }
+        .padding(EdgeInsets(top: 8, leading: 0, bottom: 16, trailing: 0))
     }
-    .padding(EdgeInsets(top: 16, leading: 0, bottom: 16, trailing: 0))
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    // .shadow(radius: 10)
-    // .background(
-    //   VisualEffectView(material: .hudWindow, blendingMode: .behindWindow)
-    // )
-    // .background(Color.red)
   }
 
   // MARK: - 辅助方法

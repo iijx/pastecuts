@@ -7,28 +7,25 @@ struct TagItemView: View {
   @Environment(\.colorScheme) private var colorScheme
 
   var body: some View {
-    HStack(spacing: 6) {
+    HStack(spacing: 8) {
       Circle()
         .fill(tag.color)
         .frame(width: 8, height: 8)
 
       Text(tag.name)
         .font(.system(size: 13, weight: .medium))
+        .foregroundColor(.primary)
         .lineLimit(1)
     }
     .padding(.horizontal, 12)
-    .padding(.vertical, 6)
+    .frame(maxHeight: .infinity)
     .background(
-      RoundedRectangle(cornerRadius: 6)
-        .fill(backgroundMaterial)
-    )
-    .overlay(
-      RoundedRectangle(cornerRadius: 6)
-        .stroke(isSelected ? tag.color.opacity(0.8) : Color.clear, lineWidth: 1.5)
+      RoundedRectangle(cornerRadius: 16)
+        .fill(isSelected ? Color("ActiveBg") : (isHovering ? Color("ActiveBg").opacity(0.4) : Color.clear))
     )
     .contentShape(Rectangle())
     .onTapGesture {
-      appState.selectedTagId = appState.selectedTagId == tag.id ? nil : tag.id
+      appState.selectedTagId = tag.id
     }
     .onHover { hovering in
       isHovering = hovering
@@ -54,13 +51,13 @@ struct TagItemView: View {
     appState.selectedTagId == tag.id
   }
 
-  private var backgroundMaterial: Material {
-    if isSelected {
-      return colorScheme == .dark ? .ultraThickMaterial : .thickMaterial
-    } else if isHovering {
-      return colorScheme == .dark ? .thickMaterial : .regularMaterial
-    } else {
-      return colorScheme == .dark ? .ultraThinMaterial : .thinMaterial
-    }
-  }
+  // private var backgroundMaterial: Material {
+  //   if isSelected {
+  //     return colorScheme == .dark ? .ultraThickMaterial : .thickMaterial
+  //   } else if isHovering {
+  //     return colorScheme == .dark ? .thickMaterial : .regularMaterial
+  //   } else {
+  //     return colorScheme == .dark ? .ultraThinMaterial : .thinMaterial
+  //   }
+  // }
 }

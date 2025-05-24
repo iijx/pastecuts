@@ -9,7 +9,7 @@ struct TagBarView: View {
 
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
-      HStack(spacing: 8) {
+      HStack(spacing: 16) {
         ForEach(appState.tags) { tag in
           TagItemView(tag: tag)
         }
@@ -18,9 +18,9 @@ struct TagBarView: View {
       .padding(.horizontal, 12)
       .padding(.vertical, 8)
     }
-    .frame(height: 44)
-    .background(Material.ultraThinMaterial)
-    .clipShape(RoundedRectangle(cornerRadius: 16)) // 消除外部阴影，使得毛玻璃效果只在内部出现
+    .frame(maxHeight: .infinity)
+    // .background(Material.ultraThinMaterial)
+    // .clipShape(RoundedRectangle(cornerRadius: 16)) // 消除外部阴影，使得毛玻璃效果只在内部出现
     .sheet(isPresented: $isAddingTag) {
       AddTagView(isPresented: $isAddingTag)
     }

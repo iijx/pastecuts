@@ -16,25 +16,13 @@ struct SearchBar: View {
   
   var backgroundView: some View {
       RoundedRectangle(cornerRadius: 16)
-          .fill(
-              colorScheme == .dark 
-                  ? Color.black.opacity(0.3)
-                  : Color.white.opacity(0.7)
-          )
-          .background(
-              RoundedRectangle(cornerRadius: 16)
-                  .fill(.ultraThinMaterial)
-          )
+        .fill(Color("ActiveBg"))
+        .background(RoundedRectangle(cornerRadius: 16).fill(.ultraThinMaterial))
   }
   
   var overlayView: some View {
-      RoundedRectangle(cornerRadius: 16)
-          .stroke(
-              colorScheme == .dark 
-                  ? Color.white.opacity(0.15)
-                  : Color.black.opacity(0.1),
-              lineWidth: 0.5
-          )
+    RoundedRectangle(cornerRadius: 16)
+      .stroke(Color("ActiveBg"), lineWidth: 0.5)
   }
   
   var body: some View {
@@ -46,8 +34,8 @@ struct SearchBar: View {
       TextField(placeholder, text: $searchText)
         .textFieldStyle(.plain)
         .font(.system(size: 15))
-        .padding(.vertical, 6)
         .padding(.horizontal, 2)
+        .frame(maxHeight: .infinity)
         .foregroundColor(.primary)
         .onChange(of: searchText) {
           onSearchChanged?(searchText)
@@ -77,14 +65,14 @@ struct SearchBar: View {
     .padding(.horizontal, 10)
     .background(backgroundView)
     .overlay(overlayView)
-    .shadow(
-        color: colorScheme == .dark 
-            ? Color.black.opacity(0.3)
-            : Color.black.opacity(0.08),
-        radius: colorScheme == .dark ? 8 : 4,
-        x: 0,
-        y: colorScheme == .dark ? 3 : 2
-    )
+    // .shadow(
+    //     color: colorScheme == .dark 
+    //         ? Color.black.opacity(0.3)
+    //         : Color.black.opacity(0.08),
+    //     radius: colorScheme == .dark ? 8 : 4,
+    //     x: 0,
+    //     y: colorScheme == .dark ? 3 : 2
+    // )
   }
 }
 

@@ -15,12 +15,7 @@ struct MainView: View {
   var body: some View {
     ZStack {
       if filteredItems.isEmpty {
-        Text("Nothing History")
-          .font(.system(size: 32))
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .foregroundColor(Color.gray)
-          .multilineTextAlignment(.center)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        emptyStateView
       } else {
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: 0) {
@@ -32,19 +27,13 @@ struct MainView: View {
                   self.activeIndex = index
                 },
                 onCopy: {
-                  setClipboardContent(item: item)
+                  clipboardViewModel.copyItemToClipboard(item)
                 },
                 onPaste: {
-                  setClipboardContent(item: item)
-                  simulatePasteCommand()
+                  clipboardViewModel.pasteItem(item)
                 },
                 onPasteAsPlainText: {
-                  if case let .text(text) = item.contents.first {
-                    let pasteboard = NSPasteboard.general
-                    pasteboard.clearContents()
-                    pasteboard.setString(text, forType: .string)
-                    simulatePasteCommand()
-                  }
+                  clipboardViewModel.pasteItemAsPlainText(item)
                 },
                 onDelete: {
                   clipboardViewModel.removeItem(withId: item.id)
@@ -58,45 +47,14 @@ struct MainView: View {
     }
   }
 
-  private func setClipboardContent(item: ClipboardItem) {
-    let pasteboard = NSPasteboard.general
-    pasteboard.clearContents()
+  // MARK: - Subviews
 
-    if item.contents.count == 1 {
-      switch item.contents[0] {
-      case let .text(text):
-        pasteboard.setString(text, forType: .string)
-      case let .image(data):
-        if let nsImage = NSImage(data: data) {
-          pasteboard.writeObjects([nsImage])
-        }
-      case let .file(url):
-        pasteboard.setString(url.absoluteString, forType: .fileURL)
-      }
-    } else {
-      let fileURLs = item.contents.compactMap { content -> URL? in
-        if case let .file(url) = content {
-          return url
-        }
-        return nil
-      }
-      if !fileURLs.isEmpty {
-        pasteboard.writeObjects(fileURLs as [NSPasteboardWriting])
-      }
-    }
-
-    pasteboard.setString("pastecuts", forType: .customType)
-    ToastManager.shared.showToast(message: "复制成功！")
-  }
-
-  private func simulatePasteCommand() {
-    if let event = CGEvent(keyboardEventSource: nil, virtualKey: 0x09, keyDown: true) { // V key
-      event.flags = .maskCommand
-      event.post(tap: .cghidEventTap)
-    }
-    if let event = CGEvent(keyboardEventSource: nil, virtualKey: 0x09, keyDown: false) {
-      event.flags = .maskCommand
-      event.post(tap: .cghidEventTap)
-    }
+  private var emptyStateView: some View {
+    Text("Nothing History")
+      .font(.system(size: 32))
+      // .fontWeight(.medium)
+      .foregroundColor(Color.gray.opacity(0.8))
+      .multilineTextAlignment(.center)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
   }
 }

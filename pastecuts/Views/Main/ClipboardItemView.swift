@@ -214,8 +214,8 @@ struct ClipboardItemView: View {
           )
           .padding(0.5) // 确保边框在内部
       )
-      .padding(.horizontal, 10) // 调整水平间距
-      .padding(.vertical, 12) // 统一垂直内边距
+      .padding(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 0))
+      .padding(.vertical, 0) // 统一垂直内边距
         .simultaneousGesture(
           TapGesture(count: 1)
             .onEnded {
