@@ -3,45 +3,14 @@ import SwiftUI
 
 struct TopMenuView: View {
   @State private var isCollapsed: Bool = true
-  @State private var selectedTab: ClipboardType = .text
+  @State private var selectedTab: ClipType = .text
   @Binding var searchText: String
-  @StateObject private var appState = AppState.shared
+  @StateObject private var tagViewModel = TagViewModel.shared
+  @StateObject private var clipTypeViewModel = ClipTypeViewModel.shared
   @Environment(\.colorScheme) private var colorScheme
 
-  private func handleTagEdit(_ tag: Tag, _ newName: String) {
-    if let index = appState.tags.firstIndex(where: { $0.id == tag.id }) {
-      // 确保新名称不为空再更新，或者根据业务逻辑处理空名称
-      if !newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-        appState.tags[index].name = newName
-      }
-    }
-    appState.editingTagId = nil
-    appState.currentEditingTagName = "" // 清空编辑中的文本
-  }
-
-  private func handleTagDelete(_ tag: Tag) {
-    if tag.name != "全部" {
-      appState.tags.removeAll(where: { $0.id == tag.id })
-    }
-  }
-
-  private func handleColorChange(_ tag: Tag, _ color: Color) {
-    if let index = appState.tags.firstIndex(where: { $0.id == tag.id }) {
-      appState.tags[index].color = color
-    }
-  }
-  private var pasteTypeView: some View {
-    PasteTypeView()
-  }
-
-  private func handleTagCancelEdit() {
-    appState.editingTagId = nil
-    appState.currentEditingTagName = "" // 清空编辑中的文本
-  }
-
-  private func handleTagStartEdit(_ tag: Tag) {
-    appState.currentEditingTagName = tag.name // 初始化编辑文本
-    appState.editingTagId = tag.id
+  private var clipTypeView: some View {
+    ClipTypeView()
   }
 
   var body: some View {
@@ -55,15 +24,10 @@ struct TopMenuView: View {
             .opacity(0.1) // Reduced opacity for a subtle frosted glass effect
             .edgesIgnoringSafeArea(.all)
         
-        // white stroke circle
-        Circle()
-          .stroke(Color("PanelBg"), lineWidth: 1)
-          .frame(width: 16, height: 16)
-          .offset(x: 16, y: 16)
 
         // Layer 3: Actual content
         HStack(spacing: 12) { // Reduced spacing for more items
-          pasteTypeView
+          clipTypeView
             .layoutPriority(0) // Lower priority, takes needed space
 
           SearchBar(
@@ -97,8 +61,8 @@ struct TopMenuView: View {
     // )
     .padding(.horizontal, 16) // This outer padding positions TopMenuView within its parent
     .onAppear {
-      if let firstTag = appState.tags.first {
-        appState.selectedTagId = firstTag.id
+      if let firstTag = tagViewModel.tags.first {
+        tagViewModel.selectedTagId = firstTag.id
       }
     }
   }

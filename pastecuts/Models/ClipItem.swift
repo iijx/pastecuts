@@ -1,27 +1,27 @@
 //
-//  ClipboardItem.swift
+//  ClipItem.swift
 //  pastecuts
 //
-//  Created by huan li on 2025/1/30.
+//  Created by huan li on 2025/5/25.
 //
 
 import AppKit
 import Foundation
 
-struct ClipboardItem: Identifiable, Codable, Equatable {
+struct ClipItem: Identifiable, Codable, Equatable {
   var id: UUID
-  var contents: [ClipboardContent]
+  var contents: [ClipContent]
   var createdAt: Date
   var sourceAppBundleIdentifier: String?
-  var tagIds: [UUID]
+  var tagId: UUID?
   
   // 初始化方法
-  init(id: UUID = UUID(), contents: [ClipboardContent], createdAt: Date = Date(), sourceAppBundleIdentifier: String? = nil, tagIds: [UUID] = []) {
+  init(id: UUID = UUID(), contents: [ClipContent], createdAt: Date = Date(), sourceAppBundleIdentifier: String? = nil, tagId: UUID? = nil) {
     self.id = id
     self.contents = contents
     self.createdAt = createdAt
     self.sourceAppBundleIdentifier = sourceAppBundleIdentifier
-    self.tagIds = tagIds
+    self.tagId = tagId
   }
   
   // 内容类型枚举
@@ -54,13 +54,13 @@ struct ClipboardItem: Identifiable, Codable, Equatable {
     guard let bundleId = sourceAppBundleIdentifier, !bundleId.isEmpty else { return nil }
     
     // 检查缓存
-    if let cachedIcon = ClipboardItem.iconCache[bundleId] {
+    if let cachedIcon = ClipItem.iconCache[bundleId] {
       return cachedIcon
     }
     
     // 获取图标并缓存
     let icon = NSWorkspace.shared.icon(forFile: NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId)?.path ?? "")
-    ClipboardItem.iconCache[bundleId] = icon
+    ClipItem.iconCache[bundleId] = icon
     return icon
   }
   
@@ -106,26 +106,11 @@ struct ClipboardItem: Identifiable, Codable, Equatable {
     }
   }
   
-  // 标签操作方法
-  mutating func addTag(_ tagId: UUID) {
-    if !tagIds.contains(tagId) {
-      tagIds.append(tagId)
-    }
-  }
-  
-  mutating func removeTag(_ tagId: UUID) {
-    tagIds.removeAll { $0 == tagId }
-  }
-  
-  func hasTag(_ tagId: UUID) -> Bool {
-    return tagIds.contains(tagId)
-  }
-  
-  static func == (lhs: ClipboardItem, rhs: ClipboardItem) -> Bool {
+  static func == (lhs: ClipItem, rhs: ClipItem) -> Bool {
     return lhs.id == rhs.id
   }
   
   enum CodingKeys: String, CodingKey {
-    case id, contents, createdAt, sourceAppBundleIdentifier, tagIds
+    case id, contents, createdAt, sourceAppBundleIdentifier, tagId
   }
 }

@@ -1,18 +1,13 @@
 import AppKit
 import SwiftUI
 
-// 分类枚举
-enum ClipboardType {
-  case all, text, image, link, color, file
-}
-
-struct PasteTypeView: View {
+struct ClipTypeView: View {
   @Namespace private var tabNamespace // Namespace for matched geometry effect
   @State private var isCollapsed: Bool = false
-  @State private var selectedTab: ClipboardType = .text
+  @ObservedObject private var clipTypeViewModel = ClipTypeViewModel.shared
 
   // Define tab items for clarity and to pass to ForEach
-  private let tabItems: [(type: ClipboardType, icon: String, title: String)] = [
+  private let tabItems: [(type: ClipType, icon: String, title: String)] = [
     (.all, "square.grid.2x2", "全部"),
     (.text, "text.word.spacing", "文本"),
     (.image, "photo", "图片"),
@@ -33,9 +28,9 @@ struct PasteTypeView: View {
               type: item.type,
               icon: item.icon,
               title: item.title,
-              selectedTab: $selectedTab,
+              selectedTab: $clipTypeViewModel.selectedClipType,
               namespace: tabNamespace, // Pass namespace
-              isActive: selectedTab == item.type // Pass isActive state
+              isActive: clipTypeViewModel.selectedClipType == item.type // Pass isActive state
             )
           }
         }
@@ -46,7 +41,7 @@ struct PasteTypeView: View {
           RoundedRectangle(cornerRadius: 16)
             .fill(Color("ActiveBg")) // Slider color
             .matchedGeometryEffect(
-              id: selectedTab, // ID matches the selected ClipboardType
+              id: clipTypeViewModel.selectedClipType, // ID matches the selected ClipType
               in: tabNamespace,
               properties: .frame,
               isSource: false // This view is the destination, it animates to the source's frame
@@ -67,7 +62,7 @@ struct PasteTypeView: View {
 //       .clipShape(RoundedRectangle(cornerRadius: 16)) // 消除外部阴影，使得毛玻璃效果只在内部出现
     // )
     .animation(.easeInOut(duration: 0.3), value: isCollapsed) // Animation for collapse/expand
-    .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.7, blendDuration: 0.3), value: selectedTab) // Animation for tab selection
+    .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.7, blendDuration: 0.3), value: clipTypeViewModel.selectedClipType) // Animation for tab selection
   }
 }
 
@@ -106,9 +101,9 @@ struct IconFolderBtn: View {
 }
 
 // 预览
-struct PasteTypeView_Previews: PreviewProvider {
+struct ClipTypeView_Previews: PreviewProvider {
   static var previews: some View {
-    PasteTypeView()
+    ClipTypeView()
       .frame(width: 600)
       .padding()
       .background(Color.black.opacity(0.8))

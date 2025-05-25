@@ -6,10 +6,10 @@ import SwiftUI // Ensure SwiftUI is imported, AppKit might not be needed directl
 
 // Horizontal layout type button
 struct TypeButton: View {
-  let type: ClipboardType
+  let type: ClipType
   let icon: String
   let title: String
-  @Binding var selectedTab: ClipboardType
+  @Binding var selectedTab: ClipType
   let namespace: Namespace.ID // Namespace for matched geometry
   let isActive: Bool // Whether this button is currently selected
   @State private var isHovered: Bool = false
@@ -21,12 +21,12 @@ struct TypeButton: View {
     }) {
       ZStack {
         // If this button is active, it provides the source geometry for the slider.
-        // This rectangle is clear because the visible slider is drawn in PasteTypeView.
+        // This rectangle is clear because the visible slider is drawn in ClipTypeView.
         if isActive {
           RoundedRectangle(cornerRadius: 8)
             .fill(Color.clear)
             .matchedGeometryEffect(
-              id: type, // ID matches this button's ClipboardType
+              id: type, // ID matches this button's ClipType
               in: namespace,
               properties: .frame,
               isSource: true // This view provides the source frame
@@ -41,16 +41,17 @@ struct TypeButton: View {
 
         Image(systemName: icon)
           .font(.system(size: 14, weight: .medium))
-          .frame(width: 16, height: 16)
+          .frame(width: 16, height: 16)          
 
         // Text(title)
         //   .font(.system(size: 13))
         //   .foregroundColor(.primary)
       }
+      .help(title) // Moved .help() here
     }
     // .contentShape(Rectangle()) // Ensures the entire button area (including background) is tappable
     .buttonStyle(PlainButtonStyle())
-    .frame(width: 48)
+    .frame(width: 42)
     .onHover { hovering in
       // No animation here for hover, keep it snappy or rely on parent's animation context if needed
       isHovered = hovering

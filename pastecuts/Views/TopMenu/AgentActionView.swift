@@ -17,7 +17,7 @@ struct AgentActionView: View {
         // Add more placeholder actions here
     ]
 
-    // TODO: Later, these actions should be dynamically determined based on the selected clipboard item type.
+    // TODO: Later, these actions should be dynamically determined based on the selected clip item type.
 
     var body: some View {
         HStack(spacing: 10) { // Adjust spacing as needed

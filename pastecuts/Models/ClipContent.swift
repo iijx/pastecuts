@@ -1,14 +1,14 @@
 //
-//  ClipboardContent.swift
+//  ClipContent.swift
 //  pastecuts
 //
-//  Created by huan li on 2025/1/30.
+//  Created by huan li on 2025/5/25.
 //
 
 import Foundation
 import AppKit
 
-enum ClipboardContent: Codable, Equatable {
+enum ClipContent: Codable, Equatable {
   case text(String)
   case image(Data)
   case file(URL)

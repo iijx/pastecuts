@@ -38,35 +38,35 @@ class StorageService {
     return directory
   }
   
-  private var clipboardItemsURL: URL {
-    return appDirectory.appendingPathComponent("clipboard_items.json")
+  private var clipItemsURL: URL {
+    return appDirectory.appendingPathComponent("clip_items.json")
   }
   
   private var tagsURL: URL {
     return appDirectory.appendingPathComponent("tags.json")
   }
   
-  // MARK: - Clipboard Items
+  // MARK: - Clip Items
   
-  func saveClipboardItems(_ items: [ClipboardItem]) {
+  func saveClipItems(_ items: [ClipItem]) {
     do {
       let data = try encoder.encode(items)
-      try data.write(to: clipboardItemsURL)
+      try data.write(to: clipItemsURL)
     } catch {
-      print("Error saving clipboard items: \(error)")
+      print("Error saving clip items: \(error)")
     }
   }
   
-  func loadClipboardItems() -> [ClipboardItem]? {
-    guard fileManager.fileExists(atPath: clipboardItemsURL.path) else {
+  func loadClipItems() -> [ClipItem]? {
+    guard fileManager.fileExists(atPath: clipItemsURL.path) else {
       return nil
     }
     
     do {
-      let data = try Data(contentsOf: clipboardItemsURL)
-      return try decoder.decode([ClipboardItem].self, from: data)
+      let data = try Data(contentsOf: clipItemsURL)
+      return try decoder.decode([ClipItem].self, from: data)
     } catch {
-      print("Error loading clipboard items: \(error)")
+      print("Error loading clip items: \(error)")
       return nil
     }
   }

@@ -1,8 +1,10 @@
 import SwiftUI
 
 struct TagItemView: View {
+  var onEdit: () -> Void // Closure to be called when edit is triggered
   let tag: Tag
-  @ObservedObject private var appState = AppState.shared
+  // Removed: var onEdit: () -> Void - it's added above the tag property now
+  @ObservedObject private var tagViewModel = TagViewModel.shared
   @State private var isHovering = false
   @Environment(\.colorScheme) private var colorScheme
 
@@ -25,30 +27,27 @@ struct TagItemView: View {
     )
     .contentShape(Rectangle())
     .onTapGesture {
-      appState.selectedTagId = tag.id
+      tagViewModel.selectedTagId = tag.id
     }
     .onHover { hovering in
       isHovering = hovering
     }
     .contextMenu {
-      Button("编辑标签") {
-        // 显示编辑弹窗
-        appState.editingTag = tag
-        appState.isEditingTag = true
+      Button("编辑") {
+        onEdit() // Call the onEdit closure
       }
 
-      if tag.name != "全部" {
-        Button("删除标签") {
+      if tag.type != TagType.appDefault {
+        Button("删除") {
           // 确认删除
-          appState.tagToDelete = tag
-          appState.showingDeleteConfirmation = true
+          tagViewModel.removeTag(id: tag.id)
         }
       }
     }
   }
 
   private var isSelected: Bool {
-    appState.selectedTagId == tag.id
+    tagViewModel.selectedTagId == tag.id
   }
 
   // private var backgroundMaterial: Material {

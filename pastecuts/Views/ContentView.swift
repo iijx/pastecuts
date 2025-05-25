@@ -10,7 +10,7 @@ import SwiftUI
 struct ContentView: View {
   // MARK: - 属性
 
-  @StateObject private var clipboardViewModel = ClipboardViewModel.shared
+  @StateObject private var clipViewModel = ClipViewModel.shared
   @StateObject private var tagViewModel = TagViewModel.shared
   @State private var searchText: String = ""
   @State private var selectedTagId: UUID? = nil
@@ -56,7 +56,7 @@ struct ContentView: View {
   private func setupInitialState() {
     tagViewModel.loadTags()
     selectedTagId = tagViewModel.tags.first?.id
-    clipboardViewModel.startMonitoring()
+    clipViewModel.startMonitoring()
   }
 }
 

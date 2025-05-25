@@ -1,17 +1,23 @@
 import SwiftUI
 
 struct TagBarView: View {
-  @ObservedObject private var appState = AppState.shared
-  @State private var isAddingTag = false
-  @State private var newTagName = ""
-  @State private var newTagColor = Color.blue
+  @ObservedObject private var tagViewModel = TagViewModel.shared
+
+  @State private var showTagModalView: Bool = false
+  @State private var currentTagForEditView: Tag? = nil
+  @State private var isAddingMode: Bool = true // true for Add, false for Edit
+
   @Environment(\.colorScheme) private var colorScheme
 
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 16) {
-        ForEach(appState.tags) { tag in
-          TagItemView(tag: tag)
+        ForEach(tagViewModel.tags) { tag in
+          TagItemView(onEdit: {
+            self.currentTagForEditView = tag
+            self.isAddingMode = false
+            self.showTagModalView = true
+          }, tag: tag)
         }
         addButton
       }
@@ -21,13 +27,19 @@ struct TagBarView: View {
     .frame(maxHeight: .infinity)
     // .background(Material.ultraThinMaterial)
     // .clipShape(RoundedRectangle(cornerRadius: 16)) // 消除外部阴影，使得毛玻璃效果只在内部出现
-    .sheet(isPresented: $isAddingTag) {
-      AddTagView(isPresented: $isAddingTag)
+    .sheet(isPresented: $showTagModalView) {
+      TagModalView(isPresented: $showTagModalView, 
+                  isAdding: isAddingMode, 
+                  tagToEdit: currentTagForEditView)
     }
   }
 
   private var addButton: some View {
-    Button(action: { isAddingTag = true }) {
+    Button(action: {
+      self.isAddingMode = true
+      self.currentTagForEditView = nil
+      self.showTagModalView = true
+    }) {
       Image(systemName: "plus")
         .font(.system(size: 12, weight: .medium))
         .foregroundColor(colorScheme == .dark ? .white : .black)

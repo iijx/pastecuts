@@ -2,14 +2,15 @@ import AppKit
 import SwiftUI
 
 struct MainView: View {
-  @ObservedObject private var clipboardViewModel = ClipboardViewModel.shared
+  @ObservedObject private var clipViewModel = ClipViewModel.shared
   @ObservedObject private var tagViewModel = TagViewModel.shared
+  @ObservedObject private var clipTypeViewModel = ClipTypeViewModel.shared
   @State private var activeIndex: Int = 0
   @Binding var searchText: String
 
   // 过滤后的剪贴板项目
-  private var filteredItems: [ClipboardItem] {
-    clipboardViewModel.filteredItems(byTag: tagViewModel.selectedTagId, searchText: searchText)
+  private var filteredItems: [ClipItem] {
+    clipViewModel.filteredItems(byTag: tagViewModel.selectedTagId, searchText: searchText)
   }
 
   var body: some View {
@@ -20,23 +21,23 @@ struct MainView: View {
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: 0) {
             ForEach(Array(filteredItems.enumerated()), id: \.element.id) { index, item in
-              ClipboardItemView(
+              ClipItemView(
                 item: item,
                 isActive: activeIndex == index,
                 onSelect: {
                   self.activeIndex = index
                 },
                 onCopy: {
-                  clipboardViewModel.copyItemToClipboard(item)
+                  clipViewModel.copyItemToClip(item)
                 },
                 onPaste: {
-                  clipboardViewModel.pasteItem(item)
+                  clipViewModel.pasteItem(item)
                 },
                 onPasteAsPlainText: {
-                  clipboardViewModel.pasteItemAsPlainText(item)
+                  clipViewModel.pasteItemAsPlainText(item)
                 },
                 onDelete: {
-                  clipboardViewModel.removeItem(withId: item.id)
+                  clipViewModel.removeItem(withId: item.id)
                 }
               )
             }

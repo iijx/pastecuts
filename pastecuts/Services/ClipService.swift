@@ -3,14 +3,14 @@ import Foundation
 import Combine
 import QuickLookUI // 1. 导入 QuickLookUI
 
-class ClipboardService: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegate { // 3. 遵循协议
-    static let shared = ClipboardService()
+class ClipService: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegate { // 3. 遵循协议
+    static let shared = ClipService()
     private let pasteboard = NSPasteboard.general
     private var lastChangeCount: Int
     private var timer: Timer?
 
-    private let newItemSubject = PassthroughSubject<ClipboardItem, Never>()
-    var newItemPublisher: AnyPublisher<ClipboardItem, Never> {
+    private let newItemSubject = PassthroughSubject<ClipItem, Never>()
+    var newItemPublisher: AnyPublisher<ClipItem, Never> {
         return newItemSubject.eraseToAnyPublisher()
     }
 
@@ -22,15 +22,20 @@ class ClipboardService: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelega
     }
 
     func startMonitoring() {
-        print("ClipboardService startMonitoring")
+        print("ClipService startMonitoring")
         stopMonitoring()
         
         // 立即检查一次剪贴板
         checkClipboard()
         
-        // 设置定时器定期检查剪贴板
-        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
-          self?.checkClipboard()
+        // 在后台队列和 RunLoop 上创建 Timer
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let timer = Timer(timeInterval: 0.05, repeats: true) { _ in
+                self?.checkClipboard()
+            }
+            self?.timer = timer
+            RunLoop.current.add(timer, forMode: .common)
+            RunLoop.current.run()
         }
     }
 
@@ -62,20 +67,23 @@ class ClipboardService: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelega
     private func checkClipboard() {
         let currentChangeCount = pasteboard.changeCount
         guard currentChangeCount != lastChangeCount else { return }
-        
         lastChangeCount = currentChangeCount
-        
         // 获取当前活动应用
         let sourceApp = NSWorkspace.shared.frontmostApplication
         let bundleId = sourceApp?.bundleIdentifier
-        
-        if let clipboardItem = readFromPasteboard(sourceAppBundleId: bundleId) {
-          newItemSubject.send(clipboardItem)
+        // 异步解析内容，主线程分发
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self = self else { return }
+            if let clipboardItem = self.readFromPasteboard(sourceAppBundleId: bundleId) {
+                DispatchQueue.main.async {
+                    self.newItemSubject.send(clipboardItem)
+                }
+            }
         }
     }
     
-    private func readFromPasteboard(sourceAppBundleId: String?) -> ClipboardItem? {
-        var contents: [ClipboardContent] = []
+    private func readFromPasteboard(sourceAppBundleId: String?) -> ClipItem? {
+        var contents: [ClipContent] = []
       
         // 检查是否有文件路径
         if let fileURLs = pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL], !fileURLs.isEmpty {
@@ -104,12 +112,11 @@ class ClipboardService: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelega
           return nil
         }
       
-        return ClipboardItem(
+        return ClipItem(
           id: UUID(),
           contents: contents,
           createdAt: Date(),
           sourceAppBundleIdentifier: sourceAppBundleId,
-          tagIds: [TagViewModel.shared.allItemsTag.id]
         )
     }
     
