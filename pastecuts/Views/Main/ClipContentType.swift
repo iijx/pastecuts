@@ -30,36 +30,81 @@ enum ClipDisplayContentType {
       return .empty
     }
     
+    // 提取内容
+    let extractedContent = extractContentFromItem(item)
+    let texts = extractedContent.texts
+    let images = extractedContent.images
+    let fileURLs = extractedContent.fileURLs
+    let imageFileURLs = extractedContent.imageFileURLs
+    
+    // 处理图片内容
+    if let imageType = processImageContent(imageFileURLs: imageFileURLs, images: images, texts: texts, fileURLs: fileURLs) {
+      return imageType
+    }
+    
+    // 处理文件内容
+    if let fileType = processFileContent(fileURLs: fileURLs, texts: texts, images: images) {
+      return fileType
+    }
+    
+    // 处理文本内容
+    if let textType = processTextContent(texts: texts, images: images, fileURLs: fileURLs) {
+      return textType
+    }
+    
+    // 处理混合内容
+    if let mixedType = processMixedContent(fileURLs: fileURLs, images: images, texts: texts) {
+      return mixedType
+    }
+    
+    // 默认回退
+    if let firstText = texts.first {
+      return .rawText(firstText)
+    }
+    
+    return .empty
+  }
+  
+  // 提取内容辅助方法
+  private static func extractContentFromItem(_ item: ClipItem) -> (texts: [String], images: [NSImage], fileURLs: [URL], imageFileURLs: [URL]) {
     var texts: [String] = []
     var images: [NSImage] = []
     var fileURLs: [URL] = []
     var imageFileURLs: [URL] = []
     
     for content in item.contents {
-      switch content {
-      case let .text(text):
-        texts.append(text)
-      case let .image(data):
-        if let nsImage = NSImage(data: data) {
+      switch content.contentType {
+      case .text:
+        if let text = content.getText() {
+          texts.append(text)
+        }
+      case .image:
+        if let imageData = content.getImageData(), let nsImage = NSImage(data: imageData) {
           images.append(nsImage)
         }
-      case let .file(url):
-        fileURLs.append(url)
-        if isImageFile(url) {
-          imageFileURLs.append(url)
+      case .file:
+        if let url = content.getFileURL() {
+          fileURLs.append(url)
+          if isImageFile(url) {
+            imageFileURLs.append(url)
+          }
         }
       }
     }
     
-    // 规则 1: 优先处理图片文件和图片数据
+    return (texts, images, fileURLs, imageFileURLs)
+  }
+  
+  // 处理图片内容辅助方法
+  private static func processImageContent(imageFileURLs: [URL], images: [NSImage], texts: [String], fileURLs: [URL]) -> ClipDisplayContentType? {
     if !imageFileURLs.isEmpty {
       let nsImages = imageFileURLs.compactMap { NSImage(contentsOf: $0) }
-      if nsImages.count == 1 && images.isEmpty && texts.isEmpty && fileURLs.count == 1 { // 单个图片文件
+      if nsImages.count == 1 && images.isEmpty && texts.isEmpty && fileURLs.count == 1 {
         return .singleImage(nsImages[0])
-      } else if !nsImages.isEmpty { // 多个图片文件，或图片文件与其他内容混合，优先展示为多图片
+      } else if !nsImages.isEmpty {
         return .multipleImages(Array(nsImages.prefix(3)), count: nsImages.count)
       }
-    } else if !images.isEmpty { // 没有图片文件，但有图片数据
+    } else if !images.isEmpty {
       if images.count == 1 && texts.isEmpty && fileURLs.isEmpty {
         return .singleImage(images[0])
       } else {
@@ -67,17 +112,25 @@ enum ClipDisplayContentType {
       }
     }
     
-    // 规则 2: 处理非图片文件
-    if fileURLs.count == 1 && texts.isEmpty && images.isEmpty { // 单个普通文件
+    return nil
+  }
+  
+  // 处理文件内容辅助方法
+  private static func processFileContent(fileURLs: [URL], texts: [String], images: [NSImage]) -> ClipDisplayContentType? {
+    if fileURLs.count == 1 && texts.isEmpty && images.isEmpty {
       let url = fileURLs[0]
       let icon = NSWorkspace.shared.icon(forFile: url.path)
       return .singleFile(url, icon: icon)
-    } else if fileURLs.count > 1 && texts.isEmpty && images.isEmpty { // 多个普通文件
+    } else if fileURLs.count > 1 && texts.isEmpty && images.isEmpty {
       let icon = NSWorkspace.shared.icon(forFiles: fileURLs.map { $0.path }) ?? NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: nil)!
       return .multipleFiles(icon: icon, count: fileURLs.count)
     }
     
-    // 规则 3: 处理文本 (包括代码)
+    return nil
+  }
+  
+  // 处理文本内容辅助方法
+  private static func processTextContent(texts: [String], images: [NSImage], fileURLs: [URL]) -> ClipDisplayContentType? {
     if !texts.isEmpty && images.isEmpty && fileURLs.isEmpty {
       let fullText = texts.joined(separator: "\n")
       if isLikelyCode(fullText) {
@@ -87,29 +140,27 @@ enum ClipDisplayContentType {
       }
     }
     
-    // 规则 4: 混合内容，尝试提取主导类型或显示为多文件
-    // 如果有多个文件（包括图片文件和其他文件），优先显示为多文件
+    return nil
+  }
+  
+  // 处理混合内容辅助方法
+  private static func processMixedContent(fileURLs: [URL], images: [NSImage], texts: [String]) -> ClipDisplayContentType? {
     if fileURLs.count > 1 {
       let icon = NSWorkspace.shared.icon(forFiles: fileURLs.map { $0.path }) ?? NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: nil)!
       return .multipleFiles(icon: icon, count: fileURLs.count)
     }
-    // 如果只有一个文件，但混合了文本或图片数据，显示为单个文件
+    
     if fileURLs.count == 1 {
       let url = fileURLs[0]
       let icon = NSWorkspace.shared.icon(forFile: url.path)
       return .singleFile(url, icon: icon)
     }
-    // 如果只有文本和图片数据混合，显示为多图片
+    
     if !images.isEmpty && !texts.isEmpty {
       return .multipleImages(Array(images.prefix(3)), count: images.count)
     }
     
-    // 默认回退到空或第一个文本内容
-    if let firstText = texts.first {
-      return .rawText(firstText)
-    }
-    
-    return .empty
+    return nil
   }
   
   // 辅助函数：判断是否为图片文件

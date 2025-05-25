@@ -7,64 +7,70 @@
 
 import AppKit
 import Foundation
+import SwiftData
 
-struct ClipItem: Identifiable, Codable, Equatable {
+// ClipItem content type enum for UI purposes
+enum ClipItemContentType {
+  case text, image, file, multiple, empty
+}
+
+@Model
+final class ClipItem {
   var id: UUID
-  var contents: [ClipContent]
   var createdAt: Date
   var sourceAppBundleIdentifier: String?
-  var tagId: UUID?
   
-  // 初始化方法
-  init(id: UUID = UUID(), contents: [ClipContent], createdAt: Date = Date(), sourceAppBundleIdentifier: String? = nil, tagId: UUID? = nil) {
+  // Relationships
+  @Relationship(deleteRule: .cascade)
+  var contents: [ClipContent] = []
+  
+  @Relationship(deleteRule: .nullify)
+  var clipTags: [ClipTag] = []
+  
+  // Initialize with empty contents
+  init(id: UUID = UUID(), createdAt: Date = Date(), sourceAppBundleIdentifier: String? = nil) {
     self.id = id
-    self.contents = contents
     self.createdAt = createdAt
     self.sourceAppBundleIdentifier = sourceAppBundleIdentifier
-    self.tagId = tagId
   }
   
-  // 内容类型枚举
-  enum ContentType {
-    case text, image, file, multiple, empty
+  // Initialize with contents
+  convenience init(id: UUID = UUID(), contents: [ClipContent], createdAt: Date = Date(), sourceAppBundleIdentifier: String? = nil) {
+    self.init(id: id, createdAt: createdAt, sourceAppBundleIdentifier: sourceAppBundleIdentifier)
+    self.contents = contents
   }
   
-  // 内容类型计算属性
-  var contentType: ContentType {
+  // Content type computed property
+  var contentType: ClipItemContentType {
     if contents.count > 1 {
       return .multiple
     } else if contents.isEmpty {
       return .empty
     } else {
-      switch contents[0] {
-      case .text: return .text
-      case .image: return .image
-      case .file: return .file
-      }
+      return contents[0].contentType == .text ? .text :
+             contents[0].contentType == .image ? .image : .file
     }
   }
   
-  // 非编码属性
-  private var _cachedIcon: NSImage?
-  
-  // 静态缓存
+  // Static cache for app icons
   private static var iconCache = [String: NSImage]()
   
+  // App icon computed property
   var sourceAppIcon: NSImage? {
     guard let bundleId = sourceAppBundleIdentifier, !bundleId.isEmpty else { return nil }
     
-    // 检查缓存
+    // Check cache
     if let cachedIcon = ClipItem.iconCache[bundleId] {
       return cachedIcon
     }
     
-    // 获取图标并缓存
+    // Get icon and cache it
     let icon = NSWorkspace.shared.icon(forFile: NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId)?.path ?? "")
     ClipItem.iconCache[bundleId] = icon
     return icon
   }
   
-  // 格式化时间
+  // Formatted time
   var formattedTime: String {
     let formatter = DateFormatter()
     formatter.dateStyle = .short
@@ -72,14 +78,14 @@ struct ClipItem: Identifiable, Codable, Equatable {
     return formatter.string(from: createdAt)
   }
   
-  // 描述计算属性
+  // Description computed property
   var description: String {
     if contents.count > 1 {
       return "\(contents.count) 个文件"
     } else if contents.isEmpty {
       return "空"
     } else {
-      switch contents[0] {
+      switch contents[0].contentType {
       case .text:
         return "文本"
       case .image:
@@ -90,27 +96,31 @@ struct ClipItem: Identifiable, Codable, Equatable {
     }
   }
   
-  // 预览内容计算属性
+  // Preview content computed property
   var previewContent: String {
     if contents.isEmpty { return "" }
-    
-    switch contents[0] {
-    case .text(let text):
-      let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-      let preview = String(trimmed.prefix(100))
-      return preview.replacingOccurrences(of: "\n", with: " ")
-    case .image:
-      return "图片"
-    case .file(let url):
-      return url.lastPathComponent
+    return contents[0].previewContent
+  }
+  
+  // Helper methods for tag management
+  func addTag(_ tag: ClipTag) {
+    if !clipTags.contains(where: { $0.id == tag.id }) {
+      clipTags.append(tag)
+      // SwiftData automatically manages the inverse relationship
     }
   }
   
-  static func == (lhs: ClipItem, rhs: ClipItem) -> Bool {
-    return lhs.id == rhs.id
+  func removeTag(_ tag: ClipTag) {
+    clipTags.removeAll(where: { $0.id == tag.id })
+    // SwiftData automatically manages the inverse relationship
   }
   
-  enum CodingKeys: String, CodingKey {
-    case id, contents, createdAt, sourceAppBundleIdentifier, tagId
+  // Helper methods for content management
+  func addContent(_ content: ClipContent) {
+    contents.append(content)
+  }
+  
+  func removeContent(_ content: ClipContent) {
+    contents.removeAll(where: { $0.id == content.id })
   }
 }

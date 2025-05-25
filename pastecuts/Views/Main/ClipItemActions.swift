@@ -27,7 +27,7 @@ struct ClipItemActions {
   // 获取文件URL列表
   static func getFileURLs(from item: ClipItem) -> [URL] {
     return item.contents.compactMap { content -> URL? in
-      if case let .file(url) = content { return url }
+      if content.contentType == .file, let url = content.fileURL { return url }
       return nil
     }
   }
@@ -35,7 +35,7 @@ struct ClipItemActions {
   // 获取图片文件URL列表
   static func getImageFileURLs(from item: ClipItem) -> [URL] {
     return item.contents.compactMap { content -> URL? in
-      if case let .file(url) = content, ClipDisplayContentType.isImageFile(url) { 
+      if content.contentType == .file, let url = content.fileURL, ClipDisplayContentType.isImageFile(url) { 
         return url 
       }
       return nil

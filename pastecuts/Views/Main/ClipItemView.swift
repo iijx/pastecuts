@@ -11,7 +11,7 @@ import SwiftUI
 struct ClipItemView: View {
   @Environment(\.colorScheme) var colorScheme
   @ObservedObject private var clipViewModel = ClipViewModel.shared
-  @ObservedObject private var tagViewModel = TagViewModel.shared
+  @ObservedObject private var clipTagViewModel = ClipTagViewModel.shared
 
   let itemWidth = 256.0
   let item: ClipItem
@@ -56,26 +56,26 @@ struct ClipItemView: View {
         .background(.thinMaterial)
 
         // 内容区域
-        Group {
-          switch displayContentType {
-          case let .rawText(text):
-            ClipContentViews.rawTextView(text)
-          case let .codeSnippet(code):
-            ClipContentViews.codeSnippetView(code)
-          case let .singleImage(nsImage):
-            ClipContentViews.singleImageView(nsImage, itemWidth: itemWidth)
-          case let .multipleImages(nsImages, count):
-            ClipContentViews.multipleImagesView(nsImages, count: count, itemWidth: itemWidth)
-          case let .singleFile(url, icon):
-            ClipContentViews.singleFileView(url, icon: icon, itemWidth: itemWidth)
-          case let .multipleFiles(icon, count):
-            ClipContentViews.multipleFilesView(icon, count: count, itemWidth: itemWidth)
-          case .empty:
-            ClipContentViews.emptyView()
-          }
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // Group {
+        //   switch displayContentType {
+        //   case let .rawText(text):
+        //     ClipContentViews.rawTextView(text)
+        //   case let .codeSnippet(code):
+        //     ClipContentViews.codeSnippetView(code)
+        //   case let .singleImage(nsImage):
+        //     ClipContentViews.singleImageView(nsImage, itemWidth: itemWidth)
+        //   case let .multipleImages(nsImages, count):
+        //     ClipContentViews.multipleImagesView(nsImages, count: count, itemWidth: itemWidth)
+        //   case let .singleFile(url, icon):
+        //     ClipContentViews.singleFileView(url, icon: icon, itemWidth: itemWidth)
+        //   case let .multipleFiles(icon, count):
+        //     ClipContentViews.multipleFilesView(icon, count: count, itemWidth: itemWidth)
+        //   case .empty:
+        //     ClipContentViews.emptyView()
+        //   }
+        // }
+        // .padding(10)
+        // .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
       }
       .frame(width: itemWidth, alignment: .top)
       .background(.thickMaterial)
@@ -129,11 +129,11 @@ struct ClipItemView: View {
           }
         }
 
-        if tagViewModel.tags.count > 1 {
+        if clipTagViewModel.clipTags.count > 1 {
           Menu("移动到") {
-            ForEach(tagViewModel.tags.filter { $0.name != "全部" }) { tag in
-              Button(tag.name) {
-                clipViewModel.moveItem(withId: item.id, toTag: tag.id)
+            ForEach(clipTagViewModel.clipTags.filter { $0.name != "全部" }) { clipTag in
+              Button(clipTag.name) {
+                clipViewModel.moveItem(withId: item.id, toTag: clipTag.id)
               }
             }
           }

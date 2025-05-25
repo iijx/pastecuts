@@ -29,16 +29,16 @@ struct ColorSelectionView: View {
 }
 
 
-struct TagModalView: View {
+struct ClipTagModalView: View {
   @Binding var isPresented: Bool
   var isAdding: Bool // True for adding, false for editing
-  var tagToEdit: Tag? // The tag to edit, nil if adding
+  var clipTagToEdit: ClipTag? // The tag to edit, nil if adding
 
-  @State private var tagName: String = ""
-  @State private var tagColor: Color = .blue
+  @State private var clipTagName: String = ""
+  @State private var clipTagColor: Color = .blue
   @State private var isNameFocused: Bool = false
   @FocusState private var nameFieldFocused: Bool
-  @ObservedObject private var tagViewModel = TagViewModel.shared
+  @ObservedObject private var clipTagViewModel = ClipTagViewModel.shared
   @Environment(\.colorScheme) private var colorScheme
 
   private let colors: [Color] = [
@@ -73,7 +73,7 @@ struct TagModalView: View {
       Divider().padding(.bottom, 14)
       
       // Name field section
-        TextField("输入标签名称", text: $tagName)
+        TextField("输入标签名称", text: $clipTagName)
           .textFieldStyle(.plain)
           .font(.system(size: 14))
           .padding(.horizontal, 12)
@@ -92,7 +92,7 @@ struct TagModalView: View {
       // Color selection section
       LazyVGrid(columns: [GridItem(.adaptive(minimum: 40), spacing: 12)], spacing: 12) {
         ForEach(colors, id: \.self) { color in
-          ColorSelectionView(color: color, isSelected: color == tagColor, colorScheme: colorScheme, action: { tagColor = color })
+          ColorSelectionView(color: color, isSelected: color == clipTagColor, colorScheme: colorScheme, action: { clipTagColor = color })
         }
       }
       .padding(.vertical, 16)
@@ -100,10 +100,10 @@ struct TagModalView: View {
       // Preview section
       HStack(spacing: 8) {
         Circle()
-          .fill(tagColor)
+          .fill(clipTagColor)
           .frame(width: 8, height: 8)
         
-        Text(tagName.isEmpty ? "标签预览" : tagName)
+        Text(clipTagName.isEmpty ? "标签预览" : clipTagName)
           .font(.system(size: 13, weight: .medium))
           .foregroundColor(.primary)
           .lineLimit(1)
@@ -120,13 +120,13 @@ struct TagModalView: View {
       
       // Action buttons
       Button(isAdding ? "点击添加" : "更新") {
-        if !tagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if !clipTagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
           if isAdding {
-            let newTag = tagViewModel.addTag(name: tagName, color: tagColor)
-            tagViewModel.selectedTagId = newTag.id
-          } else if let tagToEdit = tagToEdit {
-            tagViewModel.updateTag(id: tagToEdit.id, name: tagName, color: tagColor)
-            tagViewModel.selectedTagId = tagToEdit.id
+            let newTag = clipTagViewModel.addClipTag(name: clipTagName, color: clipTagColor)
+            clipTagViewModel.selectedTagId = newTag.id
+          } else if let clipTagToEdit = clipTagToEdit {
+            clipTagViewModel.updateClipTag(clipTagToEdit, name: clipTagName, color: clipTagColor)
+            clipTagViewModel.selectedTagId = clipTagToEdit.id
           }
           isPresented = false
         }
@@ -136,20 +136,20 @@ struct TagModalView: View {
       .frame(maxWidth: .infinity)
       .background(
         RoundedRectangle(cornerRadius: 8)
-          .fill(tagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? Color.blue.opacity(0.3) : Color.blue)
+          .fill(clipTagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? Color.blue.opacity(0.3) : Color.blue)
       )
       .foregroundColor(.primary)
       .buttonStyle(.plain)
-      .disabled(tagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+      .disabled(clipTagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
     .onAppear {
-      if !isAdding, let tag = tagToEdit {
-        tagName = tag.name
-        tagColor = tag.color
+      if !isAdding, let clipTag = clipTagToEdit {
+        clipTagName = clipTag.name
+        clipTagColor = clipTag.color
       } else {
-        tagName = ""
-        if !colors.contains(tagColor) {
-          tagColor = colors.first ?? .blue
+        clipTagName = ""
+        if !colors.contains(clipTagColor) {
+          clipTagColor = colors.first ?? .blue
         }
       }
       // Auto-focus the name field when the view appears

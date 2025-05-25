@@ -83,13 +83,19 @@ class ClipService: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegate { 
     }
     
     private func readFromPasteboard(sourceAppBundleId: String?) -> ClipItem? {
-        var contents: [ClipContent] = []
+        var clipContents: [ClipContent] = []
+      
+        // 创建新的 ClipItem
+        let newItem = ClipItem(id: UUID(), createdAt: Date(), sourceAppBundleIdentifier: sourceAppBundleId)
       
         // 检查是否有文件路径
         if let fileURLs = pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL], !fileURLs.isEmpty {
           for url in fileURLs {
             if url.isFileURL {
-              contents.append(.file(url))
+              // 使用工厂方法创建文件内容
+              let fileContent = ClipContent.createFileContent(fileURL: url)
+              clipContents.append(fileContent)
+              newItem.addContent(fileContent)
             }
           }
         }
@@ -98,26 +104,27 @@ class ClipService: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegate { 
         // 注意：这里不使用 else if，以便在有文件路径的同时也能检查图片
         if let images = pasteboard.readObjects(forClasses: [NSImage.self]) as? [NSImage], !images.isEmpty,
            let tiffData = images.first?.tiffRepresentation {
-          contents.append(.image(tiffData))
+          // 使用工厂方法创建图片内容
+          let imageContent = ClipContent.createImageContent(imageData: tiffData)
+          clipContents.append(imageContent)
+          newItem.addContent(imageContent)
         }
       
         // 检查是否有文本
         // 注意：这里不使用 else if，以便在有文件或图片的同时也能检查文本
         if let string = pasteboard.string(forType: .string), !string.isEmpty {
-          contents.append(.text(string))
+          // 使用工厂方法创建文本内容
+          let textContent = ClipContent.createTextContent(text: string)
+          clipContents.append(textContent)
+          newItem.addContent(textContent)
         }
       
         // 如果没有内容，返回nil
-        if contents.isEmpty {
+        if clipContents.isEmpty {
           return nil
         }
       
-        return ClipItem(
-          id: UUID(),
-          contents: contents,
-          createdAt: Date(),
-          sourceAppBundleIdentifier: sourceAppBundleId,
-        )
+        return newItem
     }
     
     // MARK: - QLPreviewPanelDataSource

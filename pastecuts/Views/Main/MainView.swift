@@ -3,14 +3,14 @@ import SwiftUI
 
 struct MainView: View {
   @ObservedObject private var clipViewModel = ClipViewModel.shared
-  @ObservedObject private var tagViewModel = TagViewModel.shared
+  @ObservedObject private var clipTagViewModel = ClipTagViewModel.shared
   @ObservedObject private var clipTypeViewModel = ClipTypeViewModel.shared
   @State private var activeIndex: Int = 0
   @Binding var searchText: String
 
   // 过滤后的剪贴板项目
   private var filteredItems: [ClipItem] {
-    clipViewModel.filteredItems(byTag: tagViewModel.selectedTagId, searchText: searchText)
+    clipViewModel.filteredItems(byTag: clipTagViewModel.selectedTagId, searchText: searchText)
   }
 
   var body: some View {

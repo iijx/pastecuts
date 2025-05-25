@@ -11,9 +11,9 @@ struct ContentView: View {
   // MARK: - 属性
 
   @StateObject private var clipViewModel = ClipViewModel.shared
-  @StateObject private var tagViewModel = TagViewModel.shared
+  @StateObject private var clipTagViewModel = ClipTagViewModel.shared
   @State private var searchText: String = ""
-  @State private var selectedTagId: UUID? = nil
+  @State private var selectedClipTagId: UUID? = nil
 
   // MARK: - 视图
 
@@ -54,8 +54,8 @@ struct ContentView: View {
 
   // MARK: - 辅助方法
   private func setupInitialState() {
-    tagViewModel.loadTags()
-    selectedTagId = tagViewModel.tags.first?.id
+    clipTagViewModel.loadClipTags()
+    selectedClipTagId = clipTagViewModel.clipTags.first?.id
     clipViewModel.startMonitoring()
   }
 }

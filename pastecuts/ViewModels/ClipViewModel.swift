@@ -8,6 +8,7 @@
 import Foundation
 import Combine
 import SwiftUI
+import SwiftData
 import AppKit // For NSPasteboard, NSImage, CGEvent related functionalities
 
 class ClipViewModel: ObservableObject {
@@ -24,7 +25,7 @@ class ClipViewModel: ObservableObject {
     self.clipService = ClipService()
     self.storageService = StorageService()
     
-    // 从存储加载数据
+    // 从 SwiftData 加载数据
     loadItems()
     
     // 监听剪贴板服务的新项目
@@ -49,43 +50,61 @@ class ClipViewModel: ObservableObject {
   }
   
   func addItem(_ item: ClipItem) {
-    if let index = items.firstIndex(where: { self.isSameContent($0, item) }) {
-      // 已存在：移到最前面
-      let existingItem = items.remove(at: index)
-      items.insert(existingItem, at: 0)
-      saveItems()
+    // 检查是否已存在相同内容的项目
+    if let existingItem = items.first(where: { self.isSameContent($0, item) }) {
+      // 如果已存在，更新创建时间并移动到最前面
+      existingItem.createdAt = Date()
+      
+      // 从列表中移除并重新插入到前面（仅为了UI显示排序）
+      if let index = items.firstIndex(where: { $0.id == existingItem.id }) {
+        items.remove(at: index)
+        items.insert(existingItem, at: 0)
+      }
+      
+      // SwiftData 会自动保存变更，因为 ClipItem 是引用类型
     } else {
-      // 不存在：插入新项
+      // 如果是新项目，则保存到 SwiftData 并添加到列表
+      storageService.saveClipItem(item)
       items.insert(item, at: 0)
-      saveItems()
     }
   }
   
   func removeItem(at index: Int) {
     guard index >= 0 && index < items.count else { return }
+    let item = items[index]
+    storageService.deleteClipItem(item)
     items.remove(at: index)
-    saveItems()
   }
   
   func removeItem(withId id: UUID) {
-    items.removeAll { $0.id == id }
-    saveItems()
-  }
-  
-  func moveItem(withId id: UUID, toTag tagId: UUID) {
-    if let index = items.firstIndex(where: { $0.id == id }) {
-      var item = items[index]
-      item.tagId = tagId
-      items[index] = item
-      saveItems()
+    if let item = items.first(where: { $0.id == id }) {
+      storageService.deleteClipItem(item)
+      items.removeAll { $0.id == id }
     }
   }
   
-  func filteredItems(byTag tagId: UUID, searchText: String) -> [ClipItem] {
+  func moveItem(withId id: UUID, toTag clipTag: ClipTag) {
+    if let item = items.first(where: { $0.id == id }) {
+      // 将项目添加到标签
+      item.addTag(clipTag)
+      // SwiftData 会自动保存变更
+    }
+  }
+  
+  func removeItemFromTag(itemId: UUID, tagId: UUID) {
+    if let item = items.first(where: { $0.id == itemId }),
+       let clipTag = ClipTagViewModel.shared.getClipTag(byId: tagId) {
+      item.removeTag(clipTag)
+      // SwiftData 会自动保存变更
+    }
+  }
+  
+  
+  func filteredItems(byTag clipTagId: UUID, searchText: String) -> [ClipItem] {
     // 缓存外部依赖，减少多次访问
     let selectedType = ClipTypeViewModel.shared.selectedClipType
-    let tagAllId = TagViewModel.shared.tagAllId
-    let isFilterByTag = tagId != tagAllId
+    let tagAllId = ClipTagViewModel.shared.tagAllId
+    let isFilterByTag = clipTagId != tagAllId
     let isFilterByType = selectedType != .all
     let isFilterBySearch = !searchText.isEmpty
     
@@ -96,8 +115,11 @@ class ClipViewModel: ObservableObject {
     // 极致性能：单次遍历 contents，合并类型和搜索判断
     return items.filter { item in
       // 标签过滤优先，快速短路
-      if isFilterByTag && item.tagId != tagId {
-        return false
+      if isFilterByTag {
+        // 使用 SwiftData 关系检查项目是否属于标签
+        if !item.clipTags.contains(where: { $0.id == clipTagId }) {
+          return false
+        }
       }
       
       // 如果无需类型和搜索过滤，直接返回 true
@@ -112,35 +134,54 @@ class ClipViewModel: ObservableObject {
       for content in item.contents {
         // 类型过滤
         if isFilterByType && !matchesType {
-          switch (content, selectedType) {
-          case (.text(_), .text):
-            matchesType = true
-          case (.image(_), .image):
-            matchesType = true
-          case (.file(_), .file):
-            matchesType = true
-          case (.file(let url), .link):
-            if url.absoluteString.hasPrefix("http") || url.absoluteString.hasPrefix("https") { matchesType = true }
-          case (.text(let text), .link):
-            if text.hasPrefix("http") || text.hasPrefix("https") { matchesType = true }
-          case (.text(let text), .color):
-            if text.hasPrefix("#") && (text.count == 7 || text.count == 9) { matchesType = true }
-          default: break
+          switch content.contentType {
+          case .text:
+            if selectedType == .text { matchesType = true }
+            
+            // 检查是否是链接或颜色
+            if let textContent = content.getText() {
+              if selectedType == .link && (textContent.hasPrefix("http") || textContent.hasPrefix("https")) {
+                matchesType = true
+              } else if selectedType == .color && textContent.hasPrefix("#") && (textContent.count == 7 || textContent.count == 9) {
+                matchesType = true
+              }
+            }
+            
+          case .image:
+            if selectedType == .image { matchesType = true }
+            
+          case .file:
+            if selectedType == .file { matchesType = true }
+            
+            // 检查是否是链接
+            if let url = content.getFileURL(), selectedType == .link {
+              if url.absoluteString.hasPrefix("http") || url.absoluteString.hasPrefix("https") {
+                matchesType = true
+              }
+            }
           }
         }
+        
         // 搜索过滤
         if isFilterBySearch && !matchesSearch {
-          switch content {
-          case .text(let text):
-            if text.localizedCaseInsensitiveContains(searchText) { matchesSearch = true }
-          case .file(let url):
-            if url.lastPathComponent.localizedCaseInsensitiveContains(searchText) { matchesSearch = true }
-          default: break
+          switch content.contentType {
+          case .text:
+            if let text = content.getText(), text.localizedCaseInsensitiveContains(searchText) {
+              matchesSearch = true
+            }
+          case .file:
+            if let url = content.getFileURL(), url.lastPathComponent.localizedCaseInsensitiveContains(searchText) {
+              matchesSearch = true
+            }
+          default:
+            break
           }
         }
+        
         // 如果两个都已匹配，无需继续遍历
         if matchesType && matchesSearch { break }
       }
+      
       // 两个条件都需满足
       return matchesType && matchesSearch
     }
@@ -153,72 +194,71 @@ class ClipViewModel: ObservableObject {
     pasteboard.clearContents()
 
     if item.contents.count == 1 {
-      switch item.contents[0] {
-      case let .text(text):
-        pasteboard.setString(text, forType: .string)
-      case let .image(data):
-        if let nsImage = NSImage(data: data) {
+      let content = item.contents[0]
+      switch content.contentType {
+      case .text:
+        if let text = content.getText() {
+          pasteboard.setString(text, forType: .string)
+        }
+      case .image:
+        if let imageData = content.getImageData(), let nsImage = NSImage(data: imageData) {
           pasteboard.writeObjects([nsImage])
         }
-      case let .file(url):
-        // For a single file, it's often better to write as a file URL array
-        // pasteboard.setString(url.absoluteString, forType: .fileURL) // Deprecated way
-        pasteboard.writeObjects([url as NSURL])
+      case .file:
+        if let url = content.getFileURL() {
+          pasteboard.writeObjects([url as NSURL])
+        }
       }
-    } else {
-      // Handle multiple files by writing an array of file URLs
+    } else if item.contents.count > 1 {
+      // 处理多个文件的情况
       let fileURLs = item.contents.compactMap { content -> URL? in
-        if case let .file(url) = content {
-          return url
+        if content.contentType == .file {
+          return content.getFileURL()
         }
         return nil
       }
+      
       if !fileURLs.isEmpty {
         pasteboard.writeObjects(fileURLs as [NSPasteboardWriting])
       }
     }
 
-    // You might want a custom type to identify that this was copied by your app
-    // pasteboard.setString("pastecuts", forType: .customType) // Assuming .customType is defined elsewhere
     ToastManager.shared.showToast(message: "复制成功！")
   }
 
   func pasteItem(_ item: ClipItem) {
     copyItemToClip(item)
     simulatePasteCommand()
-    // Optionally, hide the app window after pasting
+    // 可选：粘贴后隐藏应用窗口
     // WindowManager.shared.hideWindow()
   }
 
   func pasteItemAsPlainText(_ item: ClipItem) {
-    if case let .text(text) = item.contents.first { // Assuming first content is primary if multiple
+    if !item.contents.isEmpty && item.contents[0].contentType == .text {
+      // 如果第一个内容是文本
+      if let text = item.contents[0].getText() {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
         simulatePasteCommand()
-        // Optionally, hide the app window after pasting
+        // 可选：粘贴后隐藏应用窗口
         // WindowManager.shared.hideWindow()
-    } else if item.contents.first != nil {
-        // If the first item is not text but exists, perhaps just copy it normally and paste
-        // Or show a toast "Cannot paste as plain text"
-        copyItemToClip(item) // Fallback to normal copy
-        simulatePasteCommand()
-        ToastManager.shared.showToast(message: "内容非文本，已常规粘贴")
+      }
+    } else if !item.contents.isEmpty {
+      // 如果第一个内容不是文本，但存在内容
+      copyItemToClip(item) // 回退到正常复制
+      simulatePasteCommand()
+      ToastManager.shared.showToast(message: "内容非文本，已常规粘贴")
     } else {
-        ToastManager.shared.showToast(message: "无内容可粘贴")
+      ToastManager.shared.showToast(message: "无内容可粘贴")
     }
   }
   
   // MARK: - Private Methods
   
   private func loadItems() {
-    if let loadedItems = storageService.loadClipItems() {
-      self.items = loadedItems
-    }
-  }
-  
-  private func saveItems() {
-    storageService.saveClipItems(items)
+    // 从 SwiftData 加载剪贴板项目
+    self.items = storageService.fetchClipItems()
   }
   
   private func isSameContent(_ item1: ClipItem, _ item2: ClipItem) -> Bool {
@@ -228,15 +268,35 @@ class ClipViewModel: ObservableObject {
       let content1 = item1.contents[i]
       let content2 = item2.contents[i]
       
-      switch (content1, content2) {
-      case (.text(let text1), .text(let text2)):
-        if text1 != text2 { return false }
-      case (.image(let data1), .image(let data2)):
-        if data1 != data2 { return false }
-      case (.file(let url1), .file(let url2)):
-        if url1 != url2 { return false }
-      default:
+      // 比较内容类型
+      if content1.contentType != content2.contentType {
         return false
+      }
+      
+      // 根据内容类型比较具体内容
+      switch content1.contentType {
+      case .text:
+        let text1 = content1.getText()
+        let text2 = content2.getText()
+        if text1 != text2 { return false }
+        
+      case .image:
+        // 对于图片，比较文件URL或数据
+        if content1.isExternalReference != content2.isExternalReference { return false }
+        
+        if content1.isExternalReference {
+          // 如果是外部引用，比较URL
+          if content1.fileURL != content2.fileURL { return false }
+        } else {
+          // 如果是内部存储，比较数据
+          let data1 = content1.getImageData()
+          let data2 = content2.getImageData()
+          if data1 != data2 { return false }
+        }
+        
+      case .file:
+        // 对于文件，比较URL
+        if content1.fileURL != content2.fileURL { return false }
       }
     }
     

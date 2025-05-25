@@ -1,10 +1,10 @@
 import SwiftUI
 
-struct TagBarView: View {
-  @ObservedObject private var tagViewModel = TagViewModel.shared
+struct ClipTagBarView: View {
+  @ObservedObject private var clipTagViewModel = ClipTagViewModel.shared
 
-  @State private var showTagModalView: Bool = false
-  @State private var currentTagForEditView: Tag? = nil
+  @State private var showClipTagModalView: Bool = false
+  @State private var currentClipTagForEditView: ClipTag? = nil
   @State private var isAddingMode: Bool = true // true for Add, false for Edit
 
   @Environment(\.colorScheme) private var colorScheme
@@ -12,12 +12,12 @@ struct TagBarView: View {
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 16) {
-        ForEach(tagViewModel.tags) { tag in
-          TagItemView(onEdit: {
-            self.currentTagForEditView = tag
+        ForEach(clipTagViewModel.clipTags) { clipTag in
+          ClipTagItemView(onEdit: {
+            self.currentClipTagForEditView = clipTag
             self.isAddingMode = false
-            self.showTagModalView = true
-          }, tag: tag)
+            self.showClipTagModalView = true
+          }, clipTag: clipTag)
         }
         addButton
       }
@@ -27,18 +27,18 @@ struct TagBarView: View {
     .frame(maxHeight: .infinity)
     // .background(Material.ultraThinMaterial)
     // .clipShape(RoundedRectangle(cornerRadius: 16)) // 消除外部阴影，使得毛玻璃效果只在内部出现
-    .sheet(isPresented: $showTagModalView) {
-      TagModalView(isPresented: $showTagModalView, 
+    .sheet(isPresented: $showClipTagModalView) {
+      ClipTagModalView(isPresented: $showClipTagModalView, 
                   isAdding: isAddingMode, 
-                  tagToEdit: currentTagForEditView)
+                  clipTagToEdit: currentClipTagForEditView)
     }
   }
 
   private var addButton: some View {
     Button(action: {
       self.isAddingMode = true
-      self.currentTagForEditView = nil
-      self.showTagModalView = true
+      self.currentClipTagForEditView = nil
+      self.showClipTagModalView = true
     }) {
       Image(systemName: "plus")
         .font(.system(size: 12, weight: .medium))

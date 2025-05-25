@@ -5,7 +5,7 @@ struct TopMenuView: View {
   @State private var isCollapsed: Bool = true
   @State private var selectedTab: ClipType = .text
   @Binding var searchText: String
-  @StateObject private var tagViewModel = TagViewModel.shared
+  @StateObject private var clipTagViewModel = ClipTagViewModel.shared
   @StateObject private var clipTypeViewModel = ClipTypeViewModel.shared
   @Environment(\.colorScheme) private var colorScheme
 
@@ -35,7 +35,7 @@ struct TopMenuView: View {
           )
           .layoutPriority(1) // Higher priority, can expand
 
-          TagBarView()
+          ClipTagBarView()
             .layoutPriority(0) // Lower priority
           
           // Add a subtle divider if needed, or rely on spacing
@@ -60,11 +60,6 @@ struct TopMenuView: View {
     //     y: 4
     // )
     .padding(.horizontal, 16) // This outer padding positions TopMenuView within its parent
-    .onAppear {
-      if let firstTag = tagViewModel.tags.first {
-        tagViewModel.selectedTagId = firstTag.id
-      }
-    }
   }
 }
 
