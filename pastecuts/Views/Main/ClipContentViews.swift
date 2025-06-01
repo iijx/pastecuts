@@ -99,7 +99,7 @@ struct ClipContentViews {
         .resizable()
         .scaledToFit()
         .frame(width: itemWidth * 0.3, height: itemWidth * 0.3)
-      Text("\\(count) 个文件")
+      Text("\(count) 个文件")
         .font(.subheadline)
         .foregroundColor(Color.secondary)
     }

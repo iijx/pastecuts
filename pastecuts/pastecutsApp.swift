@@ -1,5 +1,6 @@
 import AppKit
 import HotKey
+import SwiftData
 import SwiftUI
 
 // 应用程序主入口，采用 SwiftUI 的 @main 属性标记
@@ -18,10 +19,20 @@ struct pastecutsApp: App {
         }
       }
     }
+
+    // 设置窗口应该作为独立的Scene，与Settings并列
+    WindowGroup(id: "settings") {
+      SettingsView() as SettingsView
+    }
+    .windowResizability(.contentSize)  // 窗口大小固定为内容大小
+    .defaultAppStorage(.standard)
+    .windowToolbarStyle(.unifiedCompact)
+    .windowStyle(.hiddenTitleBar)      // 添加这行：隐藏标题栏
   }
 }
 
 // MARK: - 窗口管理器（单例）
+
 class WindowManager: ObservableObject {
   // 单例模式，方便全局访问
   static let shared = WindowManager()
@@ -51,6 +62,7 @@ class WindowManager: ObservableObject {
 }
 
 // MARK: - 窗口操作相关方法
+
 extension WindowManager {
   /// 切换窗口显示/隐藏状态
   func toggleWindow() {
@@ -74,7 +86,7 @@ extension WindowManager {
       createWindow() // Changed: Removed 'for: screen' as parameter is unused in createWindow
     }
 
-    guard let panel = panel else { return } //确保 panel 存在
+    guard let panel = panel else { return } // 确保 panel 存在
 
     let screenFrame = screen.frame
     let screenVisibleFrame = screen.visibleFrame // 屏幕可见区域（排除 Dock、菜单栏）
@@ -96,7 +108,7 @@ extension WindowManager {
     NSAnimationContext.runAnimationGroup { [weak self] context in
       context.duration = self?.animationDuration ?? 0.3
       context.timingFunction = .init(name: .easeInEaseOut)
-      
+
       // 同时执行位置和透明度动画到最终状态
       panel.animator().alphaValue = 1.0 // 渐显到完全不透明
       panel.animator().setFrame(
@@ -109,7 +121,7 @@ extension WindowManager {
         display: true // 确保在动画过程中正确显示
       )
     }
-    
+
     // 4. 使 panel 成为主窗口并再次确保它在最前
     panel.makeKeyAndOrderFront(nil) // 使 panel 成为主窗口
   }
@@ -135,13 +147,14 @@ extension WindowManager {
         ),
         display: true
       )
-    } completionHandler: { 
+    } completionHandler: {
       panel.orderOut(nil) // 动画结束后彻底隐藏
     }
   }
 }
 
 // MARK: - 自定义 NSPanel，允许成为 key window
+
 class CustomPanel: NSPanel {
   override var canBecomeKey: Bool {
     return true
@@ -149,6 +162,7 @@ class CustomPanel: NSPanel {
 }
 
 // MARK: - 窗口创建与配置
+
 extension WindowManager {
   /// 创建自定义浮动窗口（Panel）
   private func createWindow() { // Changed: Removed unused 'screen' parameter
@@ -185,11 +199,10 @@ extension WindowManager {
     panel.isMovable = false
     panel.isReleasedWhenClosed = false
     panel.becomesKeyOnlyIfNeeded = true
-    
+
     panel.isOpaque = false
     panel.backgroundColor = .clear // Panel 本身透明
     panel.hasShadow = false
-
 
     // 层级和行为
     panel.level = .mainMenu
@@ -205,6 +218,7 @@ extension WindowManager {
 }
 
 // MARK: - 系统集成相关方法
+
 extension WindowManager {
   /// 获取当前鼠标所在屏幕（多屏支持）
   private func getActiveScreen() -> NSScreen? {
@@ -251,9 +265,9 @@ extension WindowManager {
       // Checking if the panel's screen is different or if its origin y is not at the bottom of the visible frame is more robust.
       if panel?.screen != newActiveScreen || abs((panel?.frame.origin.y ?? 0) - newActiveScreen.visibleFrame.minY) > 1 {
         NSAnimationContext.runAnimationGroup { [weak self] context in
-            context.duration = self?.animationDuration ?? 0.2 // Shorter duration for adjustment
-            context.timingFunction = .init(name: .easeInEaseOut)
-            self?.panel?.animator().setFrame(expectedFrame, display: true)
+          context.duration = self?.animationDuration ?? 0.2 // Shorter duration for adjustment
+          context.timingFunction = .init(name: .easeInEaseOut)
+          self?.panel?.animator().setFrame(expectedFrame, display: true)
         }
       }
     } else {
@@ -265,6 +279,7 @@ extension WindowManager {
 }
 
 // MARK: - 快捷键管理
+
 extension WindowManager {
   /// 设置全局快捷键（Command+Shift+E）用于显示/隐藏窗口
   private func setupHotkey() {

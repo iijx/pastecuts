@@ -2,11 +2,13 @@ import SwiftUI
 
 struct ClipTagItemView: View {
   var onEdit: () -> Void // Closure to be called when edit is triggered
+  var onRemove: () -> Void // Closure to be called when remove is triggered
   let clipTag: ClipTag
   // Removed: var onEdit: () -> Void - it's added above the tag property now
-  @ObservedObject private var clipTagViewModel = ClipTagViewModel.shared
+  @State var appState = AppState.shared
   @State private var isHovering = false
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.modelContext) private var modelContext
 
   var body: some View {
     HStack(spacing: 8) {
@@ -27,7 +29,7 @@ struct ClipTagItemView: View {
     )
     .contentShape(Rectangle())
     .onTapGesture {
-      clipTagViewModel.selectedTagId = clipTag.id
+      appState.selectedClipTagId = clipTag.id
     }
     .onHover { hovering in
       isHovering = hovering
@@ -39,15 +41,14 @@ struct ClipTagItemView: View {
 
       if clipTag.type != ClipTagType.appDefault {
         Button("删除") {
-          // 确认删除
-          clipTagViewModel.removeClipTag(clipTag)
+          onRemove() // Call the onRemove closure
         }
       }
     }
   }
 
   private var isSelected: Bool {
-    clipTagViewModel.selectedTagId == clipTag.id
+    appState.selectedClipTagId == clipTag.id
   }
 
   // private var backgroundMaterial: Material {

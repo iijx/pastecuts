@@ -11,12 +11,14 @@
 		A34A5B702D4E887500114C6A /* SVGView in Frameworks */ = {isa = PBXBuildFile; productRef = A34A5B6F2D4E887500114C6A /* SVGView */; };
 		A34A5BCD2D4F276100114C6A /* icon_left.svg in Resources */ = {isa = PBXBuildFile; fileRef = A34A5BCA2D4F276100114C6A /* icon_left.svg */; };
 		A34A5BCE2D4F276100114C6A /* icon_plus.svg in Resources */ = {isa = PBXBuildFile; fileRef = A34A5BCB2D4F276100114C6A /* icon_plus.svg */; };
+		A3A484E02DE4CAE900F7B17B /* SwiftData.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A3A484DF2DE4CAE900F7B17B /* SwiftData.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		4B92BCA12D4B1B300078D580 /* pastecuts.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = pastecuts.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A34A5BCA2D4F276100114C6A /* icon_left.svg */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = icon_left.svg; sourceTree = "<group>"; };
 		A34A5BCB2D4F276100114C6A /* icon_plus.svg */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = icon_plus.svg; sourceTree = "<group>"; };
+		A3A484DF2DE4CAE900F7B17B /* SwiftData.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftData.framework; path = System/Library/Frameworks/SwiftData.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -34,6 +36,7 @@
 			files = (
 				A34A5B702D4E887500114C6A /* SVGView in Frameworks */,
 				4B92BCB52D4B1C690078D580 /* HotKey in Frameworks */,
+				A3A484E02DE4CAE900F7B17B /* SwiftData.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -45,6 +48,7 @@
 			children = (
 				A34A5BCC2D4F276100114C6A /* imgs */,
 				4B92BCA32D4B1B300078D580 /* pastecuts */,
+				A3A484DE2DE4CAE900F7B17B /* Frameworks */,
 				4B92BCA22D4B1B300078D580 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -64,6 +68,14 @@
 				A34A5BCB2D4F276100114C6A /* icon_plus.svg */,
 			);
 			path = imgs;
+			sourceTree = "<group>";
+		};
+		A3A484DE2DE4CAE900F7B17B /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				A3A484DF2DE4CAE900F7B17B /* SwiftData.framework */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -109,10 +121,11 @@
 				};
 			};
 			buildConfigurationList = 4B92BC9C2D4B1B300078D580 /* Build configuration list for PBXProject "pastecuts" */;
-			developmentRegion = en;
+			developmentRegion = "zh-Hans";
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				"zh-Hans",
 				Base,
 			);
 			mainGroup = 4B92BC982D4B1B300078D580;
@@ -216,6 +229,7 @@
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
@@ -273,6 +287,7 @@
 				MTL_FAST_MATH = YES;
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
 		};

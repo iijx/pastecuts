@@ -16,7 +16,7 @@ struct ClipItemActions {
     NSWorkspace.shared.activateFileViewerSelecting(urls)
   }
   
-  static func quickLookItem(_ url: URL) {
+  @MainActor static func quickLookItem(_ url: URL) {
     // 为了使用 QLPreviewPanel，我们需要一个 PanelController
     // 这通常在 AppKit 应用中更容易管理。在 SwiftUI 中，可能需要一些桥接。
     ClipService.shared.quickLookItem(url: url)
@@ -26,19 +26,19 @@ struct ClipItemActions {
   
   // 获取文件URL列表
   static func getFileURLs(from item: ClipItem) -> [URL] {
-    return item.contents.compactMap { content -> URL? in
-      if content.contentType == .file, let url = content.fileURL { return url }
+    return item.contents?.compactMap { content -> URL? in
+      if content.type == .file, let url = content.filePath { return URL(fileURLWithPath: url) }
       return nil
-    }
+    } ?? []
   }
   
   // 获取图片文件URL列表
   static func getImageFileURLs(from item: ClipItem) -> [URL] {
-    return item.contents.compactMap { content -> URL? in
-      if content.contentType == .file, let url = content.fileURL, ClipDisplayContentType.isImageFile(url) { 
-        return url 
+    return item.contents?.compactMap { content -> URL? in
+      if content.type == .image, let url = content.filePath {
+        return URL(fileURLWithPath: url) 
       }
       return nil
-    }
+    } ?? []
   }
 }

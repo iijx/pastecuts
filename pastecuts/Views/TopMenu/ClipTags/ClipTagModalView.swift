@@ -38,8 +38,9 @@ struct ClipTagModalView: View {
   @State private var clipTagColor: Color = .blue
   @State private var isNameFocused: Bool = false
   @FocusState private var nameFieldFocused: Bool
-  @ObservedObject private var clipTagViewModel = ClipTagViewModel.shared
+  @State var appState = AppState.shared
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.modelContext) private var modelContext
 
   private let colors: [Color] = [
     .blue, .red, .green, .orange, .purple, .pink, .yellow, .gray,
@@ -122,11 +123,15 @@ struct ClipTagModalView: View {
       Button(isAdding ? "点击添加" : "更新") {
         if !clipTagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
           if isAdding {
-            let newTag = clipTagViewModel.addClipTag(name: clipTagName, color: clipTagColor)
-            clipTagViewModel.selectedTagId = newTag.id
+            let newTag = ClipTag(name: clipTagName, colorHex: clipTagColor.toHex() ?? "#0000FF", type: .custom)
+            modelContext.insert(newTag)
+            try? modelContext.save()
+            appState.selectedClipTagId = newTag.id
           } else if let clipTagToEdit = clipTagToEdit {
-            clipTagViewModel.updateClipTag(clipTagToEdit, name: clipTagName, color: clipTagColor)
-            clipTagViewModel.selectedTagId = clipTagToEdit.id
+            clipTagToEdit.name = clipTagName
+            clipTagToEdit.colorHex = clipTagColor.toHex() ?? "#0000FF"
+            try? modelContext.save()
+            appState.selectedClipTagId = clipTagToEdit.id
           }
           isPresented = false
         }
@@ -145,7 +150,7 @@ struct ClipTagModalView: View {
     .onAppear {
       if !isAdding, let clipTag = clipTagToEdit {
         clipTagName = clipTag.name
-        clipTagColor = clipTag.color
+        clipTagColor = Color(hex: clipTag.colorHex) ?? .blue
       } else {
         clipTagName = ""
         if !colors.contains(clipTagColor) {

@@ -3,10 +3,7 @@ import SwiftUI
 
 struct TopMenuView: View {
   @State private var isCollapsed: Bool = true
-  @State private var selectedTab: ClipType = .text
-  @Binding var searchText: String
-  @StateObject private var clipTagViewModel = ClipTagViewModel.shared
-  @StateObject private var clipTypeViewModel = ClipTypeViewModel.shared
+  @State var appState = AppState.shared
   @Environment(\.colorScheme) private var colorScheme
 
   private var clipTypeView: some View {
@@ -31,7 +28,7 @@ struct TopMenuView: View {
             .layoutPriority(0) // Lower priority, takes needed space
 
           SearchBar(
-            searchText: $searchText
+            searchText: $appState.searchText
           )
           .layoutPriority(1) // Higher priority, can expand
 

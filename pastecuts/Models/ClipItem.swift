@@ -1,59 +1,46 @@
-//
-//  ClipItem.swift
-//  pastecuts
-//
-//  Created by huan li on 2025/5/25.
-//
 
-import AppKit
 import Foundation
+import SwiftUI
 import SwiftData
-
-// ClipItem content type enum for UI purposes
-enum ClipItemContentType {
-  case text, image, file, multiple, empty
-}
 
 @Model
 final class ClipItem {
-  var id: UUID
-  var createdAt: Date
+  // Static cache for app icons
+  private static var iconCache = [String: NSImage]()
+
+  var id: UUID = UUID()
+
   var sourceAppBundleIdentifier: String?
-  
-  // Relationships
-  @Relationship(deleteRule: .cascade)
-  var contents: [ClipContent] = []
-  
-  @Relationship(deleteRule: .nullify)
-  var clipTags: [ClipTag] = []
-  
-  // Initialize with empty contents
-  init(id: UUID = UUID(), createdAt: Date = Date(), sourceAppBundleIdentifier: String? = nil) {
-    self.id = id
-    self.createdAt = createdAt
-    self.sourceAppBundleIdentifier = sourceAppBundleIdentifier
-  }
-  
-  // Initialize with contents
-  convenience init(id: UUID = UUID(), contents: [ClipContent], createdAt: Date = Date(), sourceAppBundleIdentifier: String? = nil) {
-    self.init(id: id, createdAt: createdAt, sourceAppBundleIdentifier: sourceAppBundleIdentifier)
-    self.contents = contents
-  }
-  
-  // Content type computed property
-  var contentType: ClipItemContentType {
-    if contents.count > 1 {
-      return .multiple
-    } else if contents.isEmpty {
-      return .empty
-    } else {
-      return contents[0].contentType == .text ? .text :
-             contents[0].contentType == .image ? .image : .file
+
+  var createdAt: Date? = Date()
+
+  var displayTypeRaw: String? = ClipDisplayType.unknown.rawValue
+
+  var displayType: ClipDisplayType? {
+    get {
+      return displayTypeRaw.flatMap { ClipDisplayType(rawValue: $0) }
+    }
+    set {
+      displayTypeRaw = newValue?.rawValue
     }
   }
   
-  // Static cache for app icons
-  private static var iconCache = [String: NSImage]()
+  // Relationships
+  @Relationship(deleteRule: .cascade, inverse: \ClipContent.clipItem)
+  var contents: [ClipContent]? = []
+  
+  @Relationship(deleteRule: .nullify, inverse: \ClipTag.items)
+  var clipTags: [ClipTag]? = []
+  
+  // Initialize with empty contents
+  init(id: UUID = UUID(), sourceAppBundleIdentifier: String? = nil) {
+    self.id = id
+    self.sourceAppBundleIdentifier = sourceAppBundleIdentifier
+    self.contents = []
+    self.clipTags = []  
+    self.displayType = ClipDisplayType.unknown
+    self.createdAt = Date()
+  }
   
   // App icon computed property
   var sourceAppIcon: NSImage? {
@@ -75,52 +62,68 @@ final class ClipItem {
     let formatter = DateFormatter()
     formatter.dateStyle = .short
     formatter.timeStyle = .short
-    return formatter.string(from: createdAt)
+    return formatter.string(from: createdAt ?? Date())
   }
   
   // Description computed property
   var description: String {
-    if contents.count > 1 {
-      return "\(contents.count) 个文件"
-    } else if contents.isEmpty {
+    if contents?.count ?? 0 > 1 {
+      return "\(String(describing: contents?.count)) 个文件"
+    } else if contents?.isEmpty ?? true {
       return "空"
     } else {
-      switch contents[0].contentType {
-      case .text:
-        return "文本"
-      case .image:
-        return "图片"
-      case .file:
-        return "文件"
+      switch contents?[0].type {
+        case .text:
+          return "文本"
+        case .image:
+          return "图片"
+        case .file:
+          return "文件"
+        default:
+          return ""
       }
     }
   }
   
   // Preview content computed property
   var previewContent: String {
-    if contents.isEmpty { return "" }
-    return contents[0].previewContent
+    if let contents = contents,
+      contents.count > 0 {
+      return contents[0].previewContent
+    }
+    return ""
   }
   
   // Helper methods for tag management
   func addTag(_ tag: ClipTag) {
-    if !clipTags.contains(where: { $0.id == tag.id }) {
+    if var clipTags = clipTags,
+      !clipTags.contains(where: { $0.id == tag.id }) {
       clipTags.append(tag)
       // SwiftData automatically manages the inverse relationship
     }
   }
   
   func removeTag(_ tag: ClipTag) {
-    clipTags.removeAll(where: { $0.id == tag.id })
+    if var clipTags = clipTags {
+      clipTags.removeAll(where: { $0.id == tag.id })
+    }
     // SwiftData automatically manages the inverse relationship
   }
-  
-  // Helper methods for content management
+
   func addContent(_ content: ClipContent) {
-    contents.append(content)
+    if self.contents == nil {
+        self.contents = []
+    }
+    self.contents?.append(content)
+    // SwiftData automatically manages the inverse relationship
   }
-  
+
   func removeContent(_ content: ClipContent) {
-    contents.removeAll(where: { $0.id == content.id })
+    if var contents = contents {
+      contents.removeAll(where: { $0.id == content.id })
+    }
+    // SwiftData automatically manages the inverse relationship
   }
 }
+
+

@@ -16,15 +16,15 @@ enum ClipTagType: String, Codable {
 
 @Model
 final class ClipTag {
-  var id: UUID
-  var name: String
-  var colorHex: String
-  var type: ClipTagType
+  var id: UUID = UUID()
+  var name: String = ""
+  var colorHex: String = "#0000FF"
+  var type: ClipTagType = ClipTagType.custom
   
   @Relationship(deleteRule: .nullify)
-  var items: [ClipItem] = []
+  var items: [ClipItem]? = []
   
-  init(id: UUID = UUID(), name: String, colorHex: String = "#0000FF", type: ClipTagType = .custom) {
+  init(id: UUID = UUID(), name: String, colorHex: String = "#0000FF", type: ClipTagType = ClipTagType.custom) {
     self.id = id
     self.name = name
     self.colorHex = colorHex

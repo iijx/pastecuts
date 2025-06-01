@@ -1,46 +1,64 @@
 import SwiftUI
 
 struct AgentAction: Identifiable {
-    let id = UUID()
-    let systemImageName: String
-    let name: String // For accessibility or future tooltips
-    let action: () -> Void
+  let id = UUID()
+  let systemImageName: String
+  let name: String // For accessibility or future tooltips
+  let action: () -> Void
 }
 
 struct AgentActionView: View {
-    // Placeholder actions - these will be context-dependent later
-    @State private var agentActions: [AgentAction] = [
-        AgentAction(systemImageName: "arrow.down.right.and.arrow.up.left", name: "Compress", action: { print("Compress Tapped") }),
-        AgentAction(systemImageName: "character.bubble", name: "Translate", action: { print("Translate Tapped") }),
-        AgentAction(systemImageName: "text.viewfinder", name: "OCR", action: { print("OCR Tapped") }),
-        AgentAction(systemImageName: "eyedropper.halffull", name: "Color Convert", action: { print("Color Convert Tapped") })
-        // Add more placeholder actions here
-    ]
+  // Placeholder actions - these will be context-dependent later
+  @State private var agentActions: [AgentAction] = [
+    AgentAction(systemImageName: "arrow.down.right.and.arrow.up.left", name: "Compress", action: { print("Compress Tapped") }),
+    AgentAction(systemImageName: "character.bubble", name: "Translate", action: { print("Translate Tapped") }),
+    AgentAction(systemImageName: "text.viewfinder", name: "OCR", action: { print("OCR Tapped") }),
+    AgentAction(systemImageName: "eyedropper.halffull", name: "Color Convert", action: { print("Color Convert Tapped") }),
+    // Add more placeholder actions here
+  ]
 
-    // TODO: Later, these actions should be dynamically determined based on the selected clip item type.
+  @Environment(\.openWindow) private var openWindow
 
-    var body: some View {
-        HStack(spacing: 10) { // Adjust spacing as needed
-            ForEach(agentActions) { agentAction in
-                Button(action: agentAction.action) {
-                    Image(systemName: agentAction.systemImageName)
-                        .font(.system(size: 16)) // Adjust icon size
-                        .foregroundColor(Color.primary.opacity(0.7)) // Use an adaptive color
-                }
-                .buttonStyle(PlainButtonStyle()) // Use PlainButtonStyle for a cleaner icon-button look
-                .help(agentAction.name) // Tooltip
-            }
+  // TODO: Later, these actions should be dynamically determined based on the selected clip item type.
+
+  var body: some View {
+    HStack(spacing: 10) { // Adjust spacing as needed
+      ForEach(agentActions) { agentAction in
+        Button(action: agentAction.action) {
+          Image(systemName: agentAction.systemImageName)
+            .font(.system(size: 16)) // Adjust icon size
+            .foregroundStyle(.primary.opacity(0.7)) // 使用最新的 foregroundStyle
         }
-        .padding(.horizontal, 8) // Add some padding if it's a distinct group
+        .buttonStyle(.plain) // 使用最新的按钮样式语法
+        .help(agentAction.name) // Tooltip
+      }
+
+      // 分割线
+      Rectangle()
+        .fill(.primary.opacity(0.3)) // 使用最新的颜色语法
+        .frame(width: 1, height: 16)
+
+      // 设置按钮
+      Button(action: {
+        openWindow(id: "settings")
+      }) {
+        Image(systemName: "gearshape")
+          .font(.system(size: 16))
+          .foregroundStyle(.primary.opacity(0.7))
+      }
+      .buttonStyle(.plain)
+      .help("设置")
     }
+    .padding(.horizontal, 8) // Add some padding if it's a distinct group
+  }
 }
 
 #if DEBUG
-struct AgentActionView_Previews: PreviewProvider {
+  struct AgentActionView_Previews: PreviewProvider {
     static var previews: some View {
-        AgentActionView()
-            .padding()
-            .background(Color.gray.opacity(0.2))
+      AgentActionView()
+        .padding()
+        .background(.gray.opacity(0.2))
     }
-}
+  }
 #endif

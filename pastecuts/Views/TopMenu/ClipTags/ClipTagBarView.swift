@@ -1,7 +1,11 @@
 import SwiftUI
+import SwiftData
 
 struct ClipTagBarView: View {
-  @ObservedObject private var clipTagViewModel = ClipTagViewModel.shared
+  @State var appState = AppState.shared
+  @Environment(\.modelContext) private var modelContext
+
+  @Query(sort: \ClipTag.name, animation: .default) var clipTags: [ClipTag]
 
   @State private var showClipTagModalView: Bool = false
   @State private var currentClipTagForEditView: ClipTag? = nil
@@ -12,11 +16,15 @@ struct ClipTagBarView: View {
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 16) {
-        ForEach(clipTagViewModel.clipTags) { clipTag in
-          ClipTagItemView(onEdit: {
+        ForEach(clipTags) { clipTag in
+          ClipTagItemView(  onEdit: {
             self.currentClipTagForEditView = clipTag
             self.isAddingMode = false
             self.showClipTagModalView = true
+          }, onRemove: {
+            self.modelContext.delete(clipTag)
+            try? self.modelContext.save()
+            self.appState.selectedClipTagId = clipTags.first?.id ?? UUID()
           }, clipTag: clipTag)
         }
         addButton
@@ -31,6 +39,9 @@ struct ClipTagBarView: View {
       ClipTagModalView(isPresented: $showClipTagModalView, 
                   isAdding: isAddingMode, 
                   clipTagToEdit: currentClipTagForEditView)
+    }
+    .onAppear {
+      appState.selectedClipTagId = clipTags.first?.id ?? UUID()
     }
   }
 

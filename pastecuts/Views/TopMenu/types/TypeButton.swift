@@ -1,15 +1,16 @@
 import AppKit
 import SwiftUI
+import Observation
 
 // 水平布局的类型按钮
 import SwiftUI // Ensure SwiftUI is imported, AppKit might not be needed directly here
 
 // Horizontal layout type button
 struct TypeButton: View {
-  let type: ClipType
+  let type: FilterClipType
   let icon: String
   let title: String
-  @Binding var selectedTab: ClipType
+  @Binding var selectedTab: FilterClipType
   let namespace: Namespace.ID // Namespace for matched geometry
   let isActive: Bool // Whether this button is currently selected
   @State private var isHovered: Bool = false

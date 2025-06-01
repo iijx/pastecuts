@@ -1,19 +1,20 @@
 import AppKit
 import SwiftUI
+import SwiftData
 
 struct ClipTypeView: View {
   @Namespace private var tabNamespace // Namespace for matched geometry effect
   @State private var isCollapsed: Bool = false
-  @ObservedObject private var clipTypeViewModel = ClipTypeViewModel.shared
+  @State var appState = AppState.shared
 
   // Define tab items for clarity and to pass to ForEach
-  private let tabItems: [(type: ClipType, icon: String, title: String)] = [
+  private let tabItems: [(type: FilterClipType, icon: String, title: String)] = [
     (.all, "square.grid.2x2", "全部"),
-    (.text, "text.word.spacing", "文本"),
-    (.image, "photo", "图片"),
-    (.link, "link", "链接"),
-    (.color, "paintpalette", "颜色"),
-    (.file, "doc", "文件"),
+    (.displayType(.text), "text.word.spacing", "文本"),
+    (.displayType(.image), "photo", "图片"),
+    (.displayType(.link), "link", "链接"),
+    (.displayType(.color), "paintpalette", "颜色"),
+    (.displayType(.file), "doc", "文件"),
   ]
 
   var body: some View {
@@ -28,9 +29,9 @@ struct ClipTypeView: View {
               type: item.type,
               icon: item.icon,
               title: item.title,
-              selectedTab: $clipTypeViewModel.selectedClipType,
+              selectedTab: $appState.selectedClipType,
               namespace: tabNamespace, // Pass namespace
-              isActive: clipTypeViewModel.selectedClipType == item.type // Pass isActive state
+              isActive: appState.selectedClipType == item.type // Pass isActive state
             )
           }
         }
@@ -41,7 +42,7 @@ struct ClipTypeView: View {
           RoundedRectangle(cornerRadius: 16)
             .fill(Color("ActiveBg")) // Slider color
             .matchedGeometryEffect(
-              id: clipTypeViewModel.selectedClipType, // ID matches the selected ClipType
+              id: appState.selectedClipType, // ID matches the selected ClipType
               in: tabNamespace,
               properties: .frame,
               isSource: false // This view is the destination, it animates to the source's frame
@@ -62,7 +63,7 @@ struct ClipTypeView: View {
 //       .clipShape(RoundedRectangle(cornerRadius: 16)) // 消除外部阴影，使得毛玻璃效果只在内部出现
     // )
     .animation(.easeInOut(duration: 0.3), value: isCollapsed) // Animation for collapse/expand
-    .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.7, blendDuration: 0.3), value: clipTypeViewModel.selectedClipType) // Animation for tab selection
+    .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.7, blendDuration: 0.3), value: appState.selectedClipType) // Animation for tab selection
   }
 }
 
