@@ -13,13 +13,6 @@ enum FilterClipType: Equatable, Hashable, Identifiable {
     case .displayType(let displayType): return displayType.id
     }
   }
-
-  // var name: String {
-  //   switch self {
-  //   case .all: return "全部"
-  //   case .displayType(let displayType): return displayType.description
-  //   }
-  // }
   
   // 添加这个计算属性来获取 ClipDisplayType
   var clipDisplayType: ClipDisplayType? {
@@ -33,9 +26,8 @@ enum FilterClipType: Equatable, Hashable, Identifiable {
 @Observable
 final class AppState {
   static let shared = AppState()
-  static let defaultTagId = UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
 
-  var selectedClipTagId: UUID = defaultTagId
+  var selectedClipTagId: UUID = ClipTag.DefaultTag.id
   var searchText: String = ""
   var selectedClipType: FilterClipType = .all
 
@@ -46,7 +38,7 @@ final class AppState {
   }
 
   func setDefaultTagId() {
-    self.selectedClipTagId = AppState.defaultTagId
+    self.selectedClipTagId = ClipTag.DefaultTag.id
   }
 
   func setSelectedClipTagId(_ id: UUID) {

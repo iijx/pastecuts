@@ -3,10 +3,7 @@ import SwiftUI
 
 struct ClipTagBarView: View {
   // 默认标签，使用计算属性确保每次获取时都是新的实例
-  static var DefaultTag: ClipTag {
-    ClipTag(name: "全部", colorHex: "#007AFF") // 使用系统默认的蓝色作为默认标签颜色
-  }
-  @State var appState = AppState.shared
+  var appState = AppState.shared
   @Environment(\.modelContext) private var modelContext
 
   @Query(sort: \ClipTag.name, animation: .default) var clipTags: [ClipTag]
@@ -24,7 +21,7 @@ struct ClipTagBarView: View {
           onEdit: {},
           onRemove: {},
           readonly: true,
-          clipTag: ClipTagBarView.DefaultTag,
+          clipTag: ClipTag.DefaultTag,
         )
         ForEach(clipTags) { clipTag in
           ClipTagItemView(
@@ -54,9 +51,6 @@ struct ClipTagBarView: View {
       ClipTagModalView(isPresented: $showClipTagModalView,
                        isAdding: isAddingMode,
                        clipTagToEdit: currentClipTagForEditView)
-    }
-    .onAppear {
-      appState.selectedClipTagId = clipTags.first?.id ?? UUID()
     }
   }
 

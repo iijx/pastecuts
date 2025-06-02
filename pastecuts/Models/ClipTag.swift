@@ -12,6 +12,7 @@ import SwiftData
 
 @Model
 final class ClipTag {
+  static let DefaultTag: ClipTag = ClipTag(id: UUID(uuidString: "00000000-0000-0000-0000-000000000000")!, name: "全部", colorHex: "#007AFF") // 使用系统默认的蓝色作为默认标签颜色
   var id: UUID = UUID()
   var name: String = ""
   var colorHex: String = "#0000FF"

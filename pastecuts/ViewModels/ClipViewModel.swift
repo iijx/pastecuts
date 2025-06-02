@@ -207,14 +207,14 @@ class ClipViewModel {
     }
 
     // 标签过滤
-    // let selectedTagId = appState.selectedClipTagId
-    // if selectedTagId != AppState.defaultTagId {
-    //   predicates.append(#Predicate<ClipItem> { item in
-    //     item.clipTags?.contains { tag in
-    //       tag.id == selectedTagId
-    //     } ?? false
-    //   })
-    // }
+    let selectedTagId = appState.selectedClipTagId
+    if selectedTagId != ClipTag.DefaultTag.id {
+      predicates.append(#Predicate<ClipItem> { item in
+        item.clipTags?.contains { tag in
+          tag.id == selectedTagId
+        } ?? false
+      })
+    }
 
     // 组合谓词
     let finalPredicate: Predicate<ClipItem>
