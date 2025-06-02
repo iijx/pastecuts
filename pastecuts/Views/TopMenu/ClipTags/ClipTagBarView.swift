@@ -1,7 +1,11 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct ClipTagBarView: View {
+  // 默认标签，使用计算属性确保每次获取时都是新的实例
+  static var DefaultTag: ClipTag {
+    ClipTag(name: "全部", colorHex: "#007AFF") // 使用系统默认的蓝色作为默认标签颜色
+  }
   @State var appState = AppState.shared
   @Environment(\.modelContext) private var modelContext
 
@@ -16,16 +20,27 @@ struct ClipTagBarView: View {
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 16) {
+        ClipTagItemView(
+          onEdit: {},
+          onRemove: {},
+          readonly: true,
+          clipTag: ClipTagBarView.DefaultTag,
+        )
         ForEach(clipTags) { clipTag in
-          ClipTagItemView(  onEdit: {
-            self.currentClipTagForEditView = clipTag
-            self.isAddingMode = false
-            self.showClipTagModalView = true
-          }, onRemove: {
-            self.modelContext.delete(clipTag)
-            try? self.modelContext.save()
-            self.appState.selectedClipTagId = clipTags.first?.id ?? UUID()
-          }, clipTag: clipTag)
+          ClipTagItemView(
+            onEdit: {
+              self.currentClipTagForEditView = clipTag
+              self.isAddingMode = false
+              self.showClipTagModalView = true
+            },
+            onRemove: {
+              self.modelContext.delete(clipTag)
+              try? self.modelContext.save()
+              self.appState.selectedClipTagId = clipTags.first?.id ?? UUID()
+            }, 
+            readonly: false,
+            clipTag: clipTag
+          )
         }
         addButton
       }
@@ -36,9 +51,9 @@ struct ClipTagBarView: View {
     // .background(Material.ultraThinMaterial)
     // .clipShape(RoundedRectangle(cornerRadius: 16)) // 消除外部阴影，使得毛玻璃效果只在内部出现
     .sheet(isPresented: $showClipTagModalView) {
-      ClipTagModalView(isPresented: $showClipTagModalView, 
-                  isAdding: isAddingMode, 
-                  clipTagToEdit: currentClipTagForEditView)
+      ClipTagModalView(isPresented: $showClipTagModalView,
+                       isAdding: isAddingMode,
+                       clipTagToEdit: currentClipTagForEditView)
     }
     .onAppear {
       appState.selectedClipTagId = clipTags.first?.id ?? UUID()

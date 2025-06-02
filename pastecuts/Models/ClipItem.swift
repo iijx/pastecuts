@@ -12,6 +12,8 @@ final class ClipItem {
 
   var sourceAppBundleIdentifier: String?
 
+  var searchableTextSnippetLowercased: String?
+
   var createdAt: Date? = Date()
 
   var displayTypeRaw: String? = ClipDisplayType.unknown.rawValue

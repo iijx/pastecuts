@@ -8,27 +8,45 @@ import Foundation
 import SwiftUI
 import SwiftData
 
+@Observable
 final class ClipTagViewModel {
   static let shared = ClipTagViewModel()
-  var modelContext: ModelContext?
+  private var modelContext: ModelContext?
+  
+  // 添加标签数据属性
+  private(set) var allTags: [ClipTag] = []
+  
   // 设置 ModelContext 的方法，应该在视图初始化时调用
   func setModelContext(_ context: ModelContext) {
     self.modelContext = context
+    loadAllTags() // 初始化时加载标签
   }
   
+  // 加载所有标签
+  private func loadAllTags() {
+    guard let modelContext = modelContext else { return }
+    
+    do {
+      let descriptor = FetchDescriptor<ClipTag>(sortBy: [SortDescriptor(\.name)])
+      allTags = try modelContext.fetch(descriptor)
+    } catch {
+      print("Error loading tags: \(error)")
+    }
+  }
+  
+  // 重写现有方法，添加数据刷新
   func addClipTag(name: String, color: Color = .blue) -> ClipTag {
     // 创建新标签
     let colorHex = color.toHex() ?? "#0000FF"
-    let newClipTag = ClipTag(name: name, colorHex: colorHex, type: .custom)
+    let newClipTag = ClipTag(name: name, colorHex: colorHex)
     
     // 保存到 SwiftData
     modelContext?.insert(newClipTag)
     try? modelContext?.save()
-    
+    loadAllTags() // 添加后刷新
     return newClipTag
   }
   
-  // 更新属性
   func updateClipTag(_ clipTag: ClipTag, name: String? = nil, color: Color? = nil) {
     if let name = name {
       clipTag.name = name
@@ -37,11 +55,13 @@ final class ClipTagViewModel {
       clipTag.color = color // 这会自动更新 colorHex
     }
     try? modelContext?.save()
+    loadAllTags() // 更新后刷新
   }
   
   func removeClipTag(_ clipTag: ClipTag) {
     // 从 SwiftData 中删除
     modelContext?.delete(clipTag)
     try? modelContext?.save()
+    loadAllTags() // 删除后刷新
   }
 }

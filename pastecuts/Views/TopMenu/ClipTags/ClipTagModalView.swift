@@ -123,7 +123,7 @@ struct ClipTagModalView: View {
       Button(isAdding ? "点击添加" : "更新") {
         if !clipTagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
           if isAdding {
-            let newTag = ClipTag(name: clipTagName, colorHex: clipTagColor.toHex() ?? "#0000FF", type: .custom)
+            let newTag = ClipTag(name: clipTagName, colorHex: clipTagColor.toHex() ?? "#0000FF")
             modelContext.insert(newTag)
             try? modelContext.save()
             appState.selectedClipTagId = newTag.id

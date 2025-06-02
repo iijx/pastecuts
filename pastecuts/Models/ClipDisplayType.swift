@@ -4,7 +4,6 @@ import SwiftUI
 // 内容类型枚举和相关辅助函数
 enum ClipDisplayType: String, Codable, CaseIterable, Equatable {
   case text
-  case richText
   case code
   case color
   case image
@@ -19,14 +18,9 @@ enum ClipDisplayType: String, Codable, CaseIterable, Equatable {
     return self.rawValue
   }
 
-  var name: String {
-    return self.rawValue
-  }
-
   var description: String {
     switch self {
     case .text: return "文本"
-    case .richText: return "富文本"
     case .code: return "代码"
     case .color: return "颜色"
     case .link: return "链接"
@@ -59,10 +53,10 @@ enum ClipDisplayType: String, Codable, CaseIterable, Equatable {
     }
 
     if contents.count == 1 {
-      let firstContent = contents[0]
+      let firstContent: ClipContent = contents[0]
       switch firstContent.type {
       case .text:
-        return firstContent.isLikelyCode ? .code : .text
+        return .text
       case .color:
         return .color
       case .image:
@@ -70,7 +64,7 @@ enum ClipDisplayType: String, Codable, CaseIterable, Equatable {
       case .file:
         return .file
       case .richText:
-        return .richText
+        return .text
       case .link:
         return .link
       }

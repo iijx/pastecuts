@@ -1,20 +1,20 @@
 import SwiftUI
+import SwiftData
 
 struct ClipTagItemView: View {
   var onEdit: () -> Void // Closure to be called when edit is triggered
   var onRemove: () -> Void // Closure to be called when remove is triggered
+  var readonly: Bool
   let clipTag: ClipTag
-  // Removed: var onEdit: () -> Void - it's added above the tag property now
-  @State var appState = AppState.shared
+  var appState = AppState.shared
   @State private var isHovering = false
   @Environment(\.colorScheme) private var colorScheme
-  @Environment(\.modelContext) private var modelContext
 
   var body: some View {
     HStack(spacing: 8) {
       Circle()
         .fill(clipTag.color)
-        .frame(width: 8, height: 8)
+        .frame(width: 12, height: 12)
 
       Text(clipTag.name)
         .font(.system(size: 13, weight: .medium))
@@ -34,17 +34,16 @@ struct ClipTagItemView: View {
     .onHover { hovering in
       isHovering = hovering
     }
-    .contextMenu {
-      Button("编辑") {
-        onEdit() // Call the onEdit closure
-      }
-
-      if clipTag.type != ClipTagType.appDefault {
+    .contextMenu(menuItems: {
+      if !readonly {
+        Button("编辑") {
+          onEdit()
+        }
         Button("删除") {
-          onRemove() // Call the onRemove closure
+          onRemove()
         }
       }
-    }
+    })
   }
 
   private var isSelected: Bool {

@@ -3,17 +3,13 @@ import SwiftUI
 import SwiftData
 
 struct MainView: View {
-  @State private var activeIndex: Int = 0
-
   // @Query(sort: \ClipItem.createdAt, order: .reverse, animation: .default) var clipItems: [ClipItem]
 
-  @State private var clipViewModel = ClipViewModel.shared
-  @State private var appState = AppState.shared
+  private var clipViewModel = ClipViewModel.shared
+  private var appState = AppState.shared
 
   private var hasClipItems: Bool {
-    let a = clipViewModel.filteredClipItems.count > 0
-    print("hasClipItems: \(a)")
-    return a
+    return clipViewModel.filteredClipItems.count > 0
   }
 
   var body: some View {
@@ -26,9 +22,9 @@ struct MainView: View {
             ForEach(Array(clipViewModel.filteredClipItems.enumerated()), id: \.element.id) { index, item in
               ClipItemView(
                 item: item,
-                isActive: activeIndex == index,
+                isActive: clipViewModel.activeIndex == index,
                 onSelect: {
-                  self.activeIndex = index
+                  clipViewModel.activeIndex = index
                 },
                 onCopy: {
                   clipViewModel.copyItemToClip(item)
@@ -45,18 +41,16 @@ struct MainView: View {
                   }
                 }
               )
+              .scaleEffect(clipViewModel.newlyAddedItemId == item.id ? 1.02 : 1.0)
+              .opacity(clipViewModel.newlyAddedItemId == item.id ? 0.8 : 1.0)
+              .animation(.spring(response: 0.6, dampingFraction: 0.8, blendDuration: 0), value: clipViewModel.newlyAddedItemId)
+              .transition(.asymmetric(
+                insertion: .scale(scale: 0.8).combined(with: .opacity),
+                removal: .scale(scale: 0.8).combined(with: .opacity)
+              ))
             }
           }
-        }
-        .onChange(of: clipViewModel.filteredClipItems) { oldValue, newValue in
-            print("MainView: clipItems changed. Old count: \(oldValue.count), New count: \(newValue.count)")
-            if newValue.count > oldValue.count {
-                print("MainView: New item(s) detected by @Query. Newest item ID: \(newValue.last?.id.uuidString ?? "N/A")")
-            } else if newValue.count < oldValue.count {
-                print("MainView: Item(s) removed/filtered by @Query.")
-            } else {
-                print("MainView: clipItems modified by @Query, but count remains the same.")
-            }
+          .animation(.spring(response: 0.5, dampingFraction: 0.7), value: clipViewModel.filteredClipItems.count)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       }

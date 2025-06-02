@@ -9,26 +9,20 @@ import Foundation
 import SwiftUI
 import SwiftData
 
-enum ClipTagType: String, Codable {
-    case appDefault
-    case custom
-}
 
 @Model
 final class ClipTag {
   var id: UUID = UUID()
   var name: String = ""
   var colorHex: String = "#0000FF"
-  var type: ClipTagType = ClipTagType.custom
   
   @Relationship(deleteRule: .nullify)
   var items: [ClipItem]? = []
   
-  init(id: UUID = UUID(), name: String, colorHex: String = "#0000FF", type: ClipTagType = ClipTagType.custom) {
+  init(id: UUID = UUID(), name: String, colorHex: String = "#0000FF") {
     self.id = id
     self.name = name
     self.colorHex = colorHex
-    self.type = type
   }
   
   // Computed property for SwiftUI Color

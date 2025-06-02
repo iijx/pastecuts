@@ -8,10 +8,9 @@
 import AppKit
 import SwiftUI
 
+
 struct ClipItemView: View {
   @Environment(\.colorScheme) var colorScheme
-  @State private var clipViewModel = ClipViewModel.shared
-  @State private var clipTagViewModel = ClipTagViewModel.shared
 
   let itemWidth = 256.0
   let item: ClipItem
@@ -22,7 +21,7 @@ struct ClipItemView: View {
   let onPaste: () -> Void
   let onPasteAsPlainText: () -> Void
   let onDelete: () -> Void
-  
+
   // 获取描述文本
   private var itemDescription: String {
     item.displayType?.description ?? ""
@@ -32,15 +31,44 @@ struct ClipItemView: View {
   private var basicOperationsMenu: some View {
     Group {
       Button("复制") { onCopy() }
-      Button("粘贴") { onPaste() }
+      Button("复制为纯文本") { copyAsPlainText() }
+
+      // 移动到标签子菜单
+      Menu("移动到") {
+        // moveToTagMenu
+      }
+
+      Divider()
+      Button("删除", role: .destructive) { onDelete() }
     }
   }
+
+  // // 移动到标签的子菜单
+  // private var moveToTagMenu: some View {
+  //   Group {
+  //     // 取消标签选项
+  //     if let clipTags = item.clipTags, !clipTags.isEmpty {
+  //       Button("取消标签") {
+  //         // removeAllTags()
+  //       }
+  //       Divider()
+  //     }
+
+  //     // 显示所有可用标签
+  //     ForEach(availableTags, id: \.id) { tag in
+  //       Button(tag.name) {
+  //         // clipViewModel.moveItem(withId: item.id, toTag: tag)
+  //       }
+  //     }
+  //   }
+  // }
 
   // 文件操作菜单
   private var fileOperationsMenu: some View {
     Group {
       if case .file = item.displayType,
-         let fileURL = item.contents?.first(where: { $0.type == .file })?.getFileURL() {
+         let fileURL = item.contents?.first(where: { $0.type == .file })?.getFileURL()
+      {
         Button("复制路径") { ClipItemActions.copyPath(for: [fileURL]) }
         Button("在访达中显示") { ClipItemActions.revealInFinder([fileURL]) }
         Button("快速查看") { ClipItemActions.quickLookItem(fileURL) }
@@ -65,7 +93,8 @@ struct ClipItemView: View {
   private var imageOperationsMenu: some View {
     Group {
       if case .image = item.displayType,
-         let fileURL = item.contents?.first(where: { $0.type == .image })?.getFileURL() {
+         let fileURL = item.contents?.first(where: { $0.type == .image })?.getFileURL()
+      {
         Button("复制路径") { ClipItemActions.copyPath(for: [fileURL]) }
         Button("在访达中显示") { ClipItemActions.revealInFinder([fileURL]) }
         Button("快速查看") { ClipItemActions.quickLookItem(fileURL) }
@@ -128,56 +157,31 @@ struct ClipItemView: View {
     }
   }
 
-  // 代码内容视图
-  private var codeContentView: some View {
-    Group {
-      if let code = item.contents?.first(where: { $0.type == .text })?.getText() {
-        ClipContentViews.codeSnippetView(code)
-      } else {
-        ClipContentViews.emptyView()
-      }
-    }
-  }
-
-  // 富文本内容视图
-  private var richTextView: some View {
-    Group {
-      if let richText = item.contents?.first(where: { $0.type == .text }) {
-        if let text = richText.getText() {
-          ClipContentViews.rawTextView(text)
-        } else {
-          ClipContentViews.emptyView()
-        }
-      } else {
-        ClipContentViews.emptyView()
-      }
-    }
-  }
-
   // 单图片内容视图
   private var singleImageView: some View {
     Group {
-// 显示图片内容的类型
-// 显示所有内容类型
-let contentTypes = item.contents?.map { $0.type.rawValue }.joined(separator: ", ") ?? ""
-Text("内容类型: \(contentTypes)")
-  .font(.system(size: 12))
-  .foregroundColor(.secondary)
-  .padding(.horizontal, 8)
-  .padding(.vertical, 4)
-  .background(Color.gray.opacity(0.1))
-  .cornerRadius(4)
+      // 显示图片内容的类型
+      // 显示所有内容类型
+      let contentTypes = item.contents?.map { $0.type.rawValue }.joined(separator: ", ") ?? ""
+      Text("内容类型: \(contentTypes)")
+        .font(.system(size: 12))
+        .foregroundColor(.secondary)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(Color.gray.opacity(0.1))
+        .cornerRadius(4)
 
       if let imageContent = item.contents?.first(where: { $0.type == .image }),
          let imageData = imageContent.getImageData(),
-         let nsImage = NSImage(data: imageData) {
+         let nsImage = NSImage(data: imageData)
+      {
         ClipContentViews.singleImageView(nsImage, itemWidth: itemWidth)
-      } 
-      else {
+      } else {
         if let fileContent = item.contents?.first(where: { $0.type == .file }),
-           let filePath = fileContent.filePath,  
-           let nsImage = NSImage(contentsOfFile: filePath) {
-            Text("文件路径: \(filePath)")
+           let filePath = fileContent.filePath,
+           let nsImage = NSImage(contentsOfFile: filePath)
+        {
+          Text("文件路径: \(filePath)")
           ClipContentViews.singleImageView(nsImage, itemWidth: itemWidth)
         } else {
           ClipContentViews.emptyView()
@@ -206,7 +210,8 @@ Text("内容类型: \(contentTypes)")
   private var singleFileView: some View {
     Group {
       if let fileContent = item.contents?.first(where: { $0.type == .file }),
-         let fileURL = fileContent.getFileURL() {
+         let fileURL = fileContent.getFileURL()
+      {
         let icon = NSWorkspace.shared.icon(forFile: fileURL.path)
         ClipContentViews.singleFileView(fileURL, icon: icon, itemWidth: itemWidth)
       } else {
@@ -215,85 +220,28 @@ Text("内容类型: \(contentTypes)")
     }
   }
 
-  // 多文件内容视图
-  private var multipleFilesView: some View {
-    Group {
-      let fileContents = item.contents?.filter { $0.type == .file } ?? []
-      if !fileContents.isEmpty {
-        let icon = NSWorkspace.shared.icon(forFile: fileContents[0].getFileURL()?.path ?? "")
-        ClipContentViews.multipleFilesView(icon, count: fileContents.count, itemWidth: itemWidth)
-      } else {
-        ClipContentViews.emptyView()
-      }
-    }
-  }
-
-  // 颜色内容视图
-  private var colorView: some View {
-    Group {
-      if let colorText = item.contents?.first?.getText() {
-        HStack(spacing: 8) {
-          Circle()
-            .fill(Color(hex: colorText) ?? .gray)
-            .frame(width: 24, height: 24)
-            .overlay(
-              Circle()
-                .stroke(Color.primary.opacity(0.1), lineWidth: 1)
-            )
-          VStack(alignment: .leading, spacing: 2) {
-            Text(colorText)
-              .font(.system(size: 12, weight: .medium))
-              .foregroundColor(.primary)
-          }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 4)
-      }
-    }
-  }
-
-  // 混合内容视图
-  private var mixedContentView: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      ForEach(item.contents?.prefix(3) ?? [], id: \.id) { content in
-        Text(content.previewContent)
-          .font(.system(size: 12))
-          .foregroundColor(.secondary)
-          .lineLimit(1)
-      }
-      if (item.contents?.count ?? 0) > 3 {
-        Text("...")
-          .font(.system(size: 12))
-          .foregroundColor(.secondary)
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
   // 内容区域视图
+  @ViewBuilder
   private var contentAreaView: some View {
     Group {
       switch item.displayType {
       case .text:
         textContentView
       case .code:
-        codeContentView
+        ClipContentViews.emptyView()
       case .link:
         ClipContentViews.emptyView()
-      case .richText:
-        Text("富文本")
-        // richTextView
       case .image:
         singleImageView
       case .images:
         Text("多图片")
-        // multipleImagesView
       case .file:
         singleFileView
       case .files:
-        multipleFilesView
+        // multipleFilesView
+        Text("多文件")
       case .color:
-        colorView
+        Text("color")
       case .mixed:
         Text("混合")
       case .unknown:
@@ -344,13 +292,60 @@ Text("内容类型: \(contentTypes)")
           }
         }
     )
+    .simultaneousGesture(
+      TapGesture(count: 2)
+        .onEnded {
+          // 双击复制功能
+          self.onCopy()
+          // 显示全局Toast提示
+          ToastManager.shared.showToast(message: "已复制到剪贴板")
+        }
+    )
     .contextMenu {
-      basicOperationsMenu
-      fileOperationsMenu
-      multipleFilesMenu
-      imageOperationsMenu
-      multipleImagesMenu
-      deleteMenu
+      // LazyVStack {
+        basicOperationsMenu
+        // if shouldShowFileOperations {
+        //   fileOperationsMenu
+        // }
+        // if shouldShowImageOperations {
+        //   imageOperationsMenu
+        // }
+      // }
+    }
+  }
+
+  // 计算可用的标签（排除已经添加的标签）
+  // private var availableTags: [ClipTag] {
+  //   let currentTagIds = Set(item.clipTags?.map { $0.id } ?? [])
+  //   return clipTagViewModel.allTags.filter { !currentTagIds.contains($0.id) }
+  // }
+
+  // // 添加复制为纯文本方法
+  private func copyAsPlainText() {
+    guard let contents = item.contents, !contents.isEmpty else {
+      ToastManager.shared.showToast(message: "无内容可复制")
+      return
+    }
+
+    let pasteboard = NSPasteboard.general
+    pasteboard.clearContents()
+
+    // 提取纯文本内容
+    var plainTextContent = ""
+    for content in contents {
+      if let text = content.getText() {
+        if !plainTextContent.isEmpty {
+          plainTextContent += "\n"
+        }
+        plainTextContent += text
+      }
+    }
+
+    if !plainTextContent.isEmpty {
+      pasteboard.setString(plainTextContent, forType: .string)
+      ToastManager.shared.showToast(message: "已复制为纯文本")
+    } else {
+      ToastManager.shared.showToast(message: "无文本内容可复制")
     }
   }
 }

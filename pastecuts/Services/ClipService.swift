@@ -9,10 +9,13 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
   static let shared = ClipService()
 
   // MARK: - Properties
-
   private let pasteboard = NSPasteboard.general
   private var lastChangeCount: Int
   private var monitoringTask: Task<Void, Never>?
+  
+  // 添加忽略标志
+  private var shouldIgnoreNextChange = false
+  private var ignoreChangeCount: Int = 0
 
   private let newItemSubject = PassthroughSubject<ClipItem, Never>()
   var newItemPublisher: AnyPublisher<ClipItem, Never> {
@@ -86,9 +89,24 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
 
   // MARK: - Private Methods
 
+  // 添加方法来设置忽略标志
+  func setIgnoreNextChange() {
+    shouldIgnoreNextChange = true
+    ignoreChangeCount = pasteboard.changeCount + 1
+  }
+
   private func checkClipboard() async {
     let currentChangeCount = pasteboard.changeCount
     guard currentChangeCount != lastChangeCount else { return }
+
+    // 检查是否应该忽略这次变化
+    if shouldIgnoreNextChange && currentChangeCount == ignoreChangeCount {
+      await MainActor.run {
+        self.lastChangeCount = currentChangeCount
+        self.shouldIgnoreNextChange = false
+      }
+      return
+    }
 
     await MainActor.run {
       self.lastChangeCount = currentChangeCount
@@ -225,6 +243,7 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
 
     logger.debug("ClipService has text: \(string.prefix(50))...")
     let textContent = ClipContent.createTextContent(text: string)
+    item.searchableTextSnippetLowercased = string.lowercased()
     item.addContent(textContent)
 
     return true

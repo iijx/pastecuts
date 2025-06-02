@@ -23,6 +23,7 @@ class ClipViewModel {
   private var cancellables = Set<AnyCancellable>()
   private let appState = AppState.shared
 
+  var activeIndex: Int = 0
   private(set) var filteredClipItems: [ClipItem] = []
   private(set) var isMonitoring: Bool = false
 
@@ -90,18 +91,42 @@ class ClipViewModel {
 
   // MARK: - Item Management
 
+  // 添加新增项动画状态
+  private(set) var newlyAddedItemId: UUID? = nil
+  
   private func addItem(_ item: ClipItem) async {
     guard let modelContext = modelContext else {
       print("ClipViewModel: ModelContext is nil")
       return
     }
-
+  
+    // 检查是否已存在相同内容
     do {
+      let descriptor = FetchDescriptor<ClipItem>(
+        sortBy: [SortDescriptor(\ClipItem.createdAt, order: .reverse)]
+      )
+      let existingItems = try modelContext.fetch(descriptor)
+      
+      // 检查最近的几个项目是否有重复内容
+      let recentItems = Array(existingItems.prefix(10)) // 只检查最近10个项目
+      if recentItems.contains(where: { isSameContent($0, item) }) {
+        print("ClipViewModel: Duplicate content detected, skipping")
+        return
+      }
+      
       modelContext.insert(item)
       try modelContext.save()
-
-      await applyFilter();
+      
+      // 设置新增项ID用于动画
+      newlyAddedItemId = item.id
+      
+      await applyFilter()
       print("ClipViewModel: Item added successfully")
+      
+      // 延迟清除动画状态
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        self.newlyAddedItemId = nil
+      }
     } catch {
       print("ClipViewModel: Error adding item: \(error)")
     }
@@ -174,14 +199,12 @@ class ClipViewModel {
     // 如果是 .all，不添加类型过滤谓词
 
     // 搜索过滤
-    // let searchText = appState.searchText
-    // if !searchText.isEmpty {
-    //     predicates.append(#Predicate<ClipItem> { item in
-    //         item.contents?.contains { content in
-    //             content.text?.localizedCaseInsensitiveContains(searchText) ?? false
-    //         } ?? false
-    //     })
-    // }
+    let searchText = appState.searchText
+    if !searchText.isEmpty {
+        predicates.append(#Predicate<ClipItem> { item in
+          return item.searchableTextSnippetLowercased?.contains(searchText) == true
+        })
+    }
 
     // 标签过滤
     // let selectedTagId = appState.selectedClipTagId
@@ -198,13 +221,11 @@ class ClipViewModel {
     if predicates.isEmpty {
       finalPredicate = #Predicate<ClipItem> { _ in true }
     } else {
-      finalPredicate = predicates[0]
-
-      // finalPredicate = predicates.reduce(predicates[0]) { result, predicate in
-      //   #Predicate<ClipItem> { item in
-      //     result.evaluate(item) && predicate.evaluate(item)
-      //   }
-      // }
+      finalPredicate = predicates.reduce(predicates[0]) { result, predicate in
+        #Predicate<ClipItem> { item in
+          result.evaluate(item) && predicate.evaluate(item)
+        }
+      }
     }
 
     let descriptor = FetchDescriptor<ClipItem>(
@@ -213,7 +234,18 @@ class ClipViewModel {
     )
 
     do {
-      filteredClipItems = try modelContext.fetch(descriptor)
+      let newItems = try modelContext.fetch(descriptor)
+      
+      // 关键：只有当内容真正不同时才更新
+      let newItemIds = newItems.map { $0.id }
+      let currentItemIds = filteredClipItems.map { $0.id }
+      
+      if newItemIds != currentItemIds {
+        filteredClipItems = newItems
+        print("ClipViewModel: Items actually changed, updating UI")
+      } else {
+        print("ClipViewModel: Items unchanged, skipping UI update")
+      }
     } catch {
       print("ClipViewModel: Error fetching filtered items: \(error)")
       filteredClipItems = []
@@ -222,13 +254,16 @@ class ClipViewModel {
 
   // MARK: - Clipboard Actions
   func copyItemToClip(_ item: ClipItem) {
-    let pasteboard = NSPasteboard.general
-    pasteboard.clearContents()
-
     guard let contents = item.contents, !contents.isEmpty else {
       ToastManager.shared.showToast(message: "无内容可复制")
       return
     }
+    
+    // 设置忽略下一次剪贴板变化
+    ClipService.shared.setIgnoreNextChange()
+    
+    let pasteboard = NSPasteboard.general
+    pasteboard.clearContents()
 
     if contents.count == 1 {
       copySignleContent(contents[0], to: pasteboard)
@@ -236,7 +271,33 @@ class ClipViewModel {
       copyMultipleContents(contents, to: pasteboard)
     }
 
+    // 将该项移动到最前面
+    moveItemToFront(item)
+    
     ToastManager.shared.showToast(message: "复制成功！")
+  }
+  
+  // 添加移动到最前面的方法
+  private func moveItemToFront(_ item: ClipItem) {
+    guard let modelContext = modelContext else {
+      print("ClipViewModel: ModelContext is nil")
+      return
+    }
+    
+    do {
+      // 更新项目的创建时间为当前时间，这样它就会排在最前面
+      item.createdAt = Date()
+      try modelContext.save()
+      
+      // 重新应用过滤器以更新显示
+      Task {
+        await applyFilter()
+      }
+      self.activeIndex = 0;
+      print("ClipViewModel: Item moved to front successfully")
+    } catch {
+      print("ClipViewModel: Error moving item to front: \(error)")
+    }
   }
 
   private func copySignleContent(_ content: ClipContent, to pasteboard: NSPasteboard) {
@@ -263,12 +324,51 @@ class ClipViewModel {
   }
 
   private func copyMultipleContents(_ contents: [ClipContent], to pasteboard: NSPasteboard) {
+    // 收集不同类型的内容
     let fileURLs = contents.compactMap { content -> URL? in
       content.type == .file ? content.getFileURL() : nil
     }
-
+    
+    let images = contents.compactMap { content -> NSImage? in
+      guard content.type == .image, let imageData = content.getImageData() else { return nil }
+      return NSImage(data: imageData)
+    }
+    
+    let texts = contents.compactMap { content -> String? in
+      switch content.type {
+      case .text, .link, .color, .richText:
+        return content.getText()
+      default:
+        return nil
+      }
+    }
+    
+    // 按优先级写入剪贴板
+    var hasWritten = false
+    
+    // 1. 优先处理文件
     if !fileURLs.isEmpty {
       pasteboard.writeObjects(fileURLs as [NSPasteboardWriting])
+      hasWritten = true
+    }
+    
+    // 2. 处理图片
+    if !images.isEmpty && !hasWritten {
+      pasteboard.writeObjects(images)
+      hasWritten = true
+    }
+    
+    // 3. 处理文本（合并多个文本）
+    if !texts.isEmpty && !hasWritten {
+      let combinedText = texts.joined(separator: "\n")
+      pasteboard.setString(combinedText, forType: .string)
+      hasWritten = true
+    }
+    
+    // 4. 如果有混合内容且前面都没有处理，则处理文本部分
+    if !hasWritten && !texts.isEmpty {
+      let combinedText = texts.joined(separator: "\n")
+      pasteboard.setString(combinedText, forType: .string)
     }
   }
 

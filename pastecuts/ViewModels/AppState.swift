@@ -14,27 +14,18 @@ enum FilterClipType: Equatable, Hashable, Identifiable {
     }
   }
 
-  var name: String {
-    switch self {
-    case .all: return "全部"
-    case .displayType(let displayType): return displayType.description
-    }
-  }
+  // var name: String {
+  //   switch self {
+  //   case .all: return "全部"
+  //   case .displayType(let displayType): return displayType.description
+  //   }
+  // }
   
   // 添加这个计算属性来获取 ClipDisplayType
   var clipDisplayType: ClipDisplayType? {
     switch self {
     case .all: return nil
     case .displayType(let displayType): return displayType
-    }
-  }
-
-  func matches(displayType: ClipDisplayType) -> Bool {
-    switch self {
-    case .all:
-      return true
-    case .displayType(let t):
-      return t == displayType
     }
   }
 }
