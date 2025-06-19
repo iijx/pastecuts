@@ -27,11 +27,9 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
   private let logger = Logger(subsystem: "com.pastecuts.app", category: "ClipService")
 
   // MARK: - Constants
-
   private static let monitoringInterval: Duration = .milliseconds(50)
 
   // MARK: - Initialization
-
   override init() {
     lastChangeCount = pasteboard.changeCount
     super.init()
@@ -44,7 +42,6 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
   }
 
   // MARK: - Monitoring
-
   func startMonitoring() {
     logger.info("ClipService startMonitoring")
     stopMonitoring()
@@ -66,7 +63,6 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
   }
 
   // MARK: - Quick Look
-
   func quickLookItem(url: URL) {
     Task { @MainActor in
       previewItemURL = url
@@ -100,6 +96,7 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
     guard currentChangeCount != lastChangeCount else { return }
 
     // 检查是否应该忽略这次变化
+    print("shouldIgnoreNextChange: \(shouldIgnoreNextChange)", currentChangeCount, ignoreChangeCount)
     if shouldIgnoreNextChange && currentChangeCount == ignoreChangeCount {
       await MainActor.run {
         self.lastChangeCount = currentChangeCount
@@ -124,6 +121,7 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
     }
   }
 
+  // MARK: - Content Reading
   private func readFromPasteboard(sourceAppBundleId: String?) async -> ClipItem? {
     let newItem = ClipItem(id: UUID(), sourceAppBundleIdentifier: sourceAppBundleId)
     logger.debug("ClipService has newItem: \(newItem.id)")
@@ -149,7 +147,6 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
   }
 
   // MARK: - Content Processing Methods
-
   private func processRichTextContent(for item: ClipItem) async -> Bool {
     let richTypes: [(format: RichTextFormat, pbType: NSPasteboard.PasteboardType, isString: Bool)] = [
       (.html, .html, true),
@@ -207,7 +204,7 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
 
     for url in validFileURLs {
       logger.debug("ClipService has file: \(url.path)")
-      let fileContent = ClipContent.createFileContent(fileURL: url)
+      let fileContent = ClipContent.createFileContent(fileURL: url, checkIsNeedCache: validFileURLs.count == 1)
       item.addContent(fileContent)
     }
 

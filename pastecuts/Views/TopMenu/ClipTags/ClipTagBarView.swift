@@ -3,12 +3,11 @@ import SwiftUI
 
 struct ClipTagBarView: View {
   // 默认标签，使用计算属性确保每次获取时都是新的实例
-  var appState = AppState.shared
-  @Environment(\.modelContext) private var modelContext
+  private var appState = AppState.shared
 
-  @Query(sort: \ClipTag.name, animation: .default) var clipTags: [ClipTag]
+  private var clipTagViewModel = ClipTagViewModel.shared;
 
-  @State private var showClipTagModalView: Bool = false
+  @State var showClipTagModalView: Bool = false
   @State private var currentClipTagForEditView: ClipTag? = nil
   @State private var isAddingMode: Bool = true // true for Add, false for Edit
 
@@ -23,7 +22,7 @@ struct ClipTagBarView: View {
           readonly: true,
           clipTag: ClipTag.DefaultTag,
         )
-        ForEach(clipTags) { clipTag in
+        ForEach(clipTagViewModel.allTags) { clipTag in
           ClipTagItemView(
             onEdit: {
               self.currentClipTagForEditView = clipTag
@@ -31,10 +30,8 @@ struct ClipTagBarView: View {
               self.showClipTagModalView = true
             },
             onRemove: {
-              self.modelContext.delete(clipTag)
-              try? self.modelContext.save()
-              self.appState.selectedClipTagId = clipTags.first?.id ?? UUID()
-            }, 
+              clipTagViewModel.removeClipTag(clipTag)
+            },
             readonly: false,
             clipTag: clipTag
           )
@@ -43,6 +40,7 @@ struct ClipTagBarView: View {
       }
       .padding(.horizontal, 12)
       .padding(.vertical, 8)
+      .animation(.spring(response: 0.5, dampingFraction: 0.7), value: clipTagViewModel.allTags.count)
     }
     .frame(maxHeight: .infinity)
     // .background(Material.ultraThinMaterial)

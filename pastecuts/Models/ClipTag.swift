@@ -16,6 +16,8 @@ final class ClipTag {
   var id: UUID = UUID()
   var name: String = ""
   var colorHex: String = "#0000FF"
+
+  var createdAt: Date? = Date()
   
   @Relationship(deleteRule: .nullify)
   var items: [ClipItem]? = []
@@ -24,6 +26,7 @@ final class ClipTag {
     self.id = id
     self.name = name
     self.colorHex = colorHex
+    self.createdAt = Date()
   }
   
   // Computed property for SwiftUI Color

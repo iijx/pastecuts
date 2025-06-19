@@ -40,12 +40,18 @@ struct ClipTagModalView: View {
   @FocusState private var nameFieldFocused: Bool
   @State var appState = AppState.shared
   @Environment(\.colorScheme) private var colorScheme
-  @Environment(\.modelContext) private var modelContext
+  private var clipTagViewModel = ClipTagViewModel.shared
 
   private let colors: [Color] = [
     .blue, .red, .green, .orange, .purple, .pink, .yellow, .gray,
     .indigo, .mint, .teal, .cyan, .brown
   ]
+
+  init(isPresented: Binding<Bool>, isAdding: Bool, clipTagToEdit: ClipTag?) {
+    self._isPresented = isPresented
+    self.isAdding = isAdding
+    self.clipTagToEdit = clipTagToEdit
+  }
 
   var body: some View {
     VStack(spacing: 0) {
@@ -54,7 +60,6 @@ struct ClipTagModalView: View {
         Text(isAdding ? "添加新标签" : "编辑标签")
           .font(.system(size: 14, weight: .medium))
           .foregroundColor(.primary)
-        
         Spacer()
         
         Button {
@@ -71,7 +76,7 @@ struct ClipTagModalView: View {
       
       // first divider color is black
       Divider().foregroundColor(colorScheme == .dark ? .black : .gray)
-      Divider().padding(.bottom, 14)
+      Divider().foregroundColor(colorScheme == .dark ? .gray : .black).padding(.bottom, 14)
       
       // Name field section
         TextField("输入标签名称", text: $clipTagName)
@@ -123,14 +128,11 @@ struct ClipTagModalView: View {
       Button(isAdding ? "点击添加" : "更新") {
         if !clipTagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
           if isAdding {
-            let newTag = ClipTag(name: clipTagName, colorHex: clipTagColor.toHex() ?? "#0000FF")
-            modelContext.insert(newTag)
-            try? modelContext.save()
-            appState.selectedClipTagId = newTag.id
+            clipTagViewModel.addClipTag(name: clipTagName, colorHex: clipTagColor.toHex())
           } else if let clipTagToEdit = clipTagToEdit {
-            clipTagToEdit.name = clipTagName
-            clipTagToEdit.colorHex = clipTagColor.toHex() ?? "#0000FF"
-            try? modelContext.save()
+            // clipTagToEdit.name = clipTagName
+            // clipTagToEdit.colorHex = clipTagColor.toHex() ?? "#0000FF"
+            clipTagViewModel.updateClipTag(clipTagToEdit, name: clipTagName, colorHex: clipTagColor.toHex() ?? "#0000FF")
             appState.selectedClipTagId = clipTagToEdit.id
           }
           isPresented = false

@@ -23,7 +23,7 @@ class ClipViewModel {
   private var cancellables = Set<AnyCancellable>()
   private let appState = AppState.shared
 
-  var activeIndex: Int = 0
+  var activeId: UUID?
   private(set) var filteredClipItems: [ClipItem] = []
   private(set) var isMonitoring: Bool = false
 
@@ -39,7 +39,6 @@ class ClipViewModel {
   }
 
   // MARK: - Setup Methods
-
   private func setupClipboardMonitoring() {
     clipService.newItemPublisher
       .receive(on: DispatchQueue.main)
@@ -109,8 +108,11 @@ class ClipViewModel {
       
       // 检查最近的几个项目是否有重复内容
       let recentItems = Array(existingItems.prefix(10)) // 只检查最近10个项目
-      if recentItems.contains(where: { isSameContent($0, item) }) {
-        print("ClipViewModel: Duplicate content detected, skipping")
+      if let existingDuplicateItem = recentItems.first(where: { isSameContent($0, item) }) {
+        print("ClipViewModel: Duplicate content detected. Updating existing item and moving to top.")
+        existingDuplicateItem.createdAt = Date() // 更新时间戳，使其排在最前面
+        try modelContext.save() // 保存更改
+        await self.applyFilter() // 刷新列表
         return
       }
       
@@ -148,6 +150,7 @@ class ClipViewModel {
       if let item = items.first {
         modelContext.delete(item)
         try modelContext.save()
+        await self.applyFilter() // 刷新列表
         print("ClipViewModel: Item removed successfully")
       }
     } catch {
@@ -260,7 +263,7 @@ class ClipViewModel {
     }
     
     // 设置忽略下一次剪贴板变化
-    ClipService.shared.setIgnoreNextChange()
+    clipService.setIgnoreNextChange()
     
     let pasteboard = NSPasteboard.general
     pasteboard.clearContents()
@@ -293,7 +296,7 @@ class ClipViewModel {
       Task {
         await applyFilter()
       }
-      self.activeIndex = 0;
+      self.activeId = item.id;
       print("ClipViewModel: Item moved to front successfully")
     } catch {
       print("ClipViewModel: Error moving item to front: \(error)")
@@ -396,7 +399,6 @@ class ClipViewModel {
   }
 
   // MARK: - Helper Methods
-
   private func isSameContent(_ item1: ClipItem, _ item2: ClipItem) -> Bool {
     guard let contents1 = item1.contents,
           let contents2 = item2.contents,
@@ -417,12 +419,7 @@ class ClipViewModel {
     case .text, .richText, .link, .color:
       return content1.getText() == content2.getText()
     case .image:
-      if content1.fileIsExternalReference != content2.fileIsExternalReference {
-        return false
-      }
-      return content1.fileIsExternalReference
-        ? content1.filePath == content2.filePath
-        : content1.getImageData() == content2.getImageData()
+      return content1.getImageData() == content2.getImageData()
     case .file:
       return content1.filePath == content2.filePath
     }

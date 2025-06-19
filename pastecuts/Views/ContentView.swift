@@ -47,14 +47,14 @@ struct AppContentView: View {
         .edgesIgnoringSafeArea(.all)
 
       // Layer 3: Actual content
-      VStack(spacing: 16) {
+      VStack(spacing: 8) {
         // 顶部菜单
         TopMenuView()
 
         // 主内容视图
         MainView()
       }
-      .padding(EdgeInsets(top: 8, leading: 0, bottom: 16, trailing: 0))
+      .padding(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
     }
     .onAppear(perform: setupInitialState)
   }

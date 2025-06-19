@@ -104,6 +104,11 @@ final class ClipItem {
       // SwiftData automatically manages the inverse relationship
     }
   }
+
+  func removeAllTags() {
+    clipTags?.removeAll()
+    // SwiftData automatically manages the inverse relationship
+  }
   
   func removeTag(_ tag: ClipTag) {
     if var clipTags = clipTags {

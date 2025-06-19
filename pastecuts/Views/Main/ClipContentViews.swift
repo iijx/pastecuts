@@ -31,6 +31,157 @@ struct ClipContentViews {
   }
   
   @ViewBuilder
+  static func colorView(_ colorText: String, itemWidth: CGFloat) -> some View {
+    VStack(spacing: 12) {
+      // 颜色预览区域
+      RoundedRectangle(cornerRadius: 12)
+        .fill(parseColor(from: colorText))
+        .frame(width: itemWidth * 0.6, height: 80)
+        .overlay(
+          RoundedRectangle(cornerRadius: 12)
+            .strokeBorder(Color.primary.opacity(0.1), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.1), radius: 4, x: 0, y: 2)
+      
+      // 颜色值显示
+      VStack(spacing: 4) {
+        Text(colorText)
+          .font(.system(size: 13, weight: .medium, design: .monospaced))
+          .foregroundColor(.primary)
+          .padding(.horizontal, 12)
+          .padding(.vertical, 6)
+          .background(Color.secondary.opacity(0.1))
+          .cornerRadius(6)
+        
+        // 显示转换后的其他格式
+        if let additionalFormats = getAdditionalColorFormats(from: colorText) {
+          ForEach(additionalFormats, id: \.self) { format in
+            Text(format)
+              .font(.system(size: 11, design: .monospaced))
+              .foregroundColor(.secondary)
+          }
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+    .frame(minHeight: 140)
+  }
+  
+  // 解析颜色字符串为 SwiftUI Color
+  private static func parseColor(from colorText: String) -> Color {
+    let trimmed = colorText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    
+    // 处理颜色关键字
+    switch trimmed {
+    case "black": return .black
+    case "white": return .white
+    case "red": return .red
+    case "green": return .green
+    case "blue": return .blue
+    case "yellow": return .yellow
+    case "purple": return .purple
+    case "orange": return .orange
+    case "pink": return .pink
+    case "brown": return .brown
+    case "gray", "grey": return .gray
+    case "cyan": return .cyan
+    case "magenta": return Color(red: 1, green: 0, blue: 1)
+    case "transparent": return .clear
+    default: break
+    }
+    
+    // 处理十六进制颜色
+    if trimmed.hasPrefix("#") {
+      let hex = String(trimmed.dropFirst())
+      return parseHexColor(hex)
+    }
+    
+    // 处理 RGB/RGBA
+    if trimmed.hasPrefix("rgb") {
+      return parseRGBColor(trimmed)
+    }
+    
+    // 处理 HSL/HSLA
+    if trimmed.hasPrefix("hsl") {
+      return parseHSLColor(trimmed)
+    }
+    
+    // 默认返回灰色
+    return .gray
+  }
+  
+  // 解析十六进制颜色
+  private static func parseHexColor(_ hex: String) -> Color {
+    var hexSanitized = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+    
+    // 处理 3 位十六进制
+    if hexSanitized.count == 3 {
+      hexSanitized = String(hexSanitized.map { "\($0)\($0)" }.joined())
+    }
+    
+    // 处理 4 位十六进制 (RGBA)
+    if hexSanitized.count == 4 {
+      hexSanitized = String(hexSanitized.map { "\($0)\($0)" }.joined())
+    }
+    
+    guard hexSanitized.count >= 6 else { return .gray }
+    
+    let scanner = Scanner(string: hexSanitized)
+    var hexNumber: UInt64 = 0
+    
+    if scanner.scanHexInt64(&hexNumber) {
+      let r = Double((hexNumber & 0xff0000) >> 16) / 255
+      let g = Double((hexNumber & 0x00ff00) >> 8) / 255
+      let b = Double(hexNumber & 0x0000ff) / 255
+      let a = hexSanitized.count == 8 ? Double((hexNumber & 0xff000000) >> 24) / 255 : 1.0
+      
+      return Color(red: r, green: g, blue: b, opacity: a)
+    }
+    
+    return .gray
+  }
+  
+  // 解析 RGB 颜色
+  private static func parseRGBColor(_ rgb: String) -> Color {
+    let pattern = "rgba?\\(\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})(?:\\s*,\\s*([0-1](?:\\.\\d+)?))?\\s*\\)"
+    
+    if let regex = try? NSRegularExpression(pattern: pattern),
+       let match = regex.firstMatch(in: rgb, range: NSRange(rgb.startIndex..., in: rgb)) {
+      
+      let r = Double((rgb as NSString).substring(with: match.range(at: 1))) ?? 0
+      let g = Double((rgb as NSString).substring(with: match.range(at: 2))) ?? 0
+      let b = Double((rgb as NSString).substring(with: match.range(at: 3))) ?? 0
+      let a = match.range(at: 4).location != NSNotFound ? 
+              Double((rgb as NSString).substring(with: match.range(at: 4))) ?? 1.0 : 1.0
+      
+      return Color(red: r/255, green: g/255, blue: b/255, opacity: a)
+    }
+    
+    return .gray
+  }
+  
+  // 解析 HSL 颜色
+  private static func parseHSLColor(_ hsl: String) -> Color {
+    // 简化实现，返回默认颜色
+    // 实际项目中可以实现完整的 HSL 到 RGB 转换
+    return .gray
+  }
+  
+  // 获取其他颜色格式
+  private static func getAdditionalColorFormats(from colorText: String) -> [String]? {
+    let trimmed = colorText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    
+    // 如果是十六进制，显示 RGB 格式
+    if trimmed.hasPrefix("#") {
+      let color = parseColor(from: colorText)
+      // 这里可以添加颜色格式转换逻辑
+      return nil // 暂时返回 nil，可以后续扩展
+    }
+    
+    return nil
+  }
+
+  @ViewBuilder
   static func singleImageView(_ nsImage: NSImage, itemWidth: CGFloat) -> some View {
     Image(nsImage: nsImage)
       .resizable()
@@ -93,9 +244,9 @@ struct ClipContentViews {
   }
   
   @ViewBuilder
-  static func multipleFilesView(_ icon: NSImage, count: Int, itemWidth: CGFloat) -> some View {
+  static func multipleFilesView(iconSystemName: String, count: Int, itemWidth: CGFloat) -> some View {
     VStack(spacing: 8) {
-      Image(nsImage: icon)
+      Image(systemName: iconSystemName)
         .resizable()
         .scaledToFit()
         .frame(width: itemWidth * 0.3, height: itemWidth * 0.3)

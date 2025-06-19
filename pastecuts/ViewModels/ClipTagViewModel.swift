@@ -9,6 +9,7 @@ import SwiftUI
 import SwiftData
 
 @Observable
+@MainActor
 final class ClipTagViewModel {
   static let shared = ClipTagViewModel()
   private var modelContext: ModelContext?
@@ -27,7 +28,7 @@ final class ClipTagViewModel {
     guard let modelContext = modelContext else { return }
     
     do {
-      let descriptor = FetchDescriptor<ClipTag>(sortBy: [SortDescriptor(\.name)])
+      let descriptor = FetchDescriptor<ClipTag>(sortBy: [SortDescriptor(\.createdAt)])
       allTags = try modelContext.fetch(descriptor)
     } catch {
       print("Error loading tags: \(error)")
@@ -35,9 +36,9 @@ final class ClipTagViewModel {
   }
   
   // 重写现有方法，添加数据刷新
-  func addClipTag(name: String, color: Color = .blue) -> ClipTag {
+  func addClipTag(name: String, colorHex: String? = nil) -> ClipTag {
     // 创建新标签
-    let colorHex = color.toHex() ?? "#0000FF"
+    let colorHex = colorHex ?? "#0000FF"
     let newClipTag = ClipTag(name: name, colorHex: colorHex)
     
     // 保存到 SwiftData
@@ -47,12 +48,12 @@ final class ClipTagViewModel {
     return newClipTag
   }
   
-  func updateClipTag(_ clipTag: ClipTag, name: String? = nil, color: Color? = nil) {
+  func updateClipTag(_ clipTag: ClipTag, name: String? = nil, colorHex: String? = nil) {
     if let name = name {
       clipTag.name = name
     }
-    if let color = color {
-      clipTag.color = color // 这会自动更新 colorHex
+    if let colorHex = colorHex {
+      clipTag.colorHex = colorHex // 这会自动更新 colorHex
     }
     try? modelContext?.save()
     loadAllTags() // 更新后刷新

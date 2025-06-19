@@ -7,13 +7,17 @@
 
 import AppKit
 import SwiftUI
-
+import UniformTypeIdentifiers
 
 struct ClipItemView: View {
   @Environment(\.colorScheme) var colorScheme
 
+  private var clipTagViewModel: ClipTagViewModel { ClipTagViewModel.shared }
+  private var clipViewModel: ClipViewModel { ClipViewModel.shared }
   let itemWidth = 256.0
   let item: ClipItem
+
+  var tags: [ClipTag] = []
   var isActive: Bool
 
   let onSelect: () -> Void
@@ -35,33 +39,36 @@ struct ClipItemView: View {
 
       // 移动到标签子菜单
       Menu("移动到") {
-        // moveToTagMenu
+        ForEach(clipTagViewModel.allTags, id: \.id) { tag in
+          Button(action: {
+            Task {
+              await clipViewModel.moveItem(withId: item.id, toTag: tag)
+            }
+          }) {
+            HStack(spacing: 8) {
+              if item.clipTags?.contains(where: { $0.id == tag.id }) == true {
+                Image(systemName: "checkmark")
+                  .frame(width: 12, height: 12)
+              } else {
+                // Use a clear Rectangle as a placeholder for alignment
+                Rectangle()
+                  .fill(Color.clear)
+                  .frame(width: 12, height: 12)
+              }
+              Image(nsImage: circleImage(color: NSColor(tag.color)))
+
+              Text(tag.name)
+                .font(.system(size: 13, weight: .medium))
+                .lineLimit(1)
+            }
+          }
+        }
       }
 
       Divider()
       Button("删除", role: .destructive) { onDelete() }
     }
   }
-
-  // // 移动到标签的子菜单
-  // private var moveToTagMenu: some View {
-  //   Group {
-  //     // 取消标签选项
-  //     if let clipTags = item.clipTags, !clipTags.isEmpty {
-  //       Button("取消标签") {
-  //         // removeAllTags()
-  //       }
-  //       Divider()
-  //     }
-
-  //     // 显示所有可用标签
-  //     ForEach(availableTags, id: \.id) { tag in
-  //       Button(tag.name) {
-  //         // clipViewModel.moveItem(withId: item.id, toTag: tag)
-  //       }
-  //     }
-  //   }
-  // }
 
   // 文件操作菜单
   private var fileOperationsMenu: some View {
@@ -149,8 +156,20 @@ struct ClipItemView: View {
   // 文本内容视图
   private var textContentView: some View {
     Group {
-      if let text = item.contents?.first(where: { $0.type == .text })?.getText() {
+      if let text = item.contents?.first(where: { $0.type == .text || $0.type == .link })?.getText() {
         ClipContentViews.rawTextView(text)
+      } else {
+        ClipContentViews.emptyView()
+      }
+    }
+  }
+
+  private var colorView: some View {
+    Group {
+      if let colorContent = item.contents?.first(where: { $0.type == .color }),
+         let colorText = colorContent.text
+      {
+        ClipContentViews.colorView(colorText, itemWidth: itemWidth)
       } else {
         ClipContentViews.emptyView()
       }
@@ -160,32 +179,14 @@ struct ClipItemView: View {
   // 单图片内容视图
   private var singleImageView: some View {
     Group {
-      // 显示图片内容的类型
-      // 显示所有内容类型
-      let contentTypes = item.contents?.map { $0.type.rawValue }.joined(separator: ", ") ?? ""
-      Text("内容类型: \(contentTypes)")
-        .font(.system(size: 12))
-        .foregroundColor(.secondary)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(Color.gray.opacity(0.1))
-        .cornerRadius(4)
-
-      if let imageContent = item.contents?.first(where: { $0.type == .image }),
-         let imageData = imageContent.getImageData(),
-         let nsImage = NSImage(data: imageData)
+      if let fileContent = item.contents?.first(where: { $0.type == .file || $0.type == .image }),
+         let filePath = fileContent.sandboxFilePath,
+         let nsImage = NSImage(contentsOfFile: filePath)
       {
+        // 从沙盒中读取图片文件
         ClipContentViews.singleImageView(nsImage, itemWidth: itemWidth)
       } else {
-        if let fileContent = item.contents?.first(where: { $0.type == .file }),
-           let filePath = fileContent.filePath,
-           let nsImage = NSImage(contentsOfFile: filePath)
-        {
-          Text("文件路径: \(filePath)")
-          ClipContentViews.singleImageView(nsImage, itemWidth: itemWidth)
-        } else {
-          ClipContentViews.emptyView()
-        }
+        ClipContentViews.emptyView()
       }
     }
   }
@@ -220,6 +221,20 @@ struct ClipItemView: View {
     }
   }
 
+  @ViewBuilder // 添加 @ViewBuilder
+  private var multipleFilesView: some View {
+    if let files = item.contents?.filter({ $0.type == .file }), !files.isEmpty {
+      // 直接使用 SF Symbol 作为多文档图标
+      ClipContentViews.multipleFilesView(
+        iconSystemName: "doc.on.doc",
+        count: files.count,
+        itemWidth: itemWidth
+      )
+    } else {
+      ClipContentViews.emptyView()
+    }
+  }
+
   // 内容区域视图
   @ViewBuilder
   private var contentAreaView: some View {
@@ -228,9 +243,9 @@ struct ClipItemView: View {
       case .text:
         textContentView
       case .code:
-        ClipContentViews.emptyView()
+        textContentView
       case .link:
-        ClipContentViews.emptyView()
+        textContentView
       case .image:
         singleImageView
       case .images:
@@ -238,10 +253,9 @@ struct ClipItemView: View {
       case .file:
         singleFileView
       case .files:
-        // multipleFilesView
-        Text("多文件")
+        multipleFilesView
       case .color:
-        Text("color")
+        colorView
       case .mixed:
         Text("混合")
       case .unknown:
@@ -281,15 +295,11 @@ struct ClipItemView: View {
         .padding(0.5)
     )
     .padding(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 0))
-    .padding(.vertical, 0)
+    .padding(.vertical, 8)
     .simultaneousGesture(
       TapGesture(count: 1)
         .onEnded {
-          withAnimation(.easeOut(duration: 0.2)) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-              self.onSelect()
-            }
-          }
+          self.onSelect()
         }
     )
     .simultaneousGesture(
@@ -302,23 +312,9 @@ struct ClipItemView: View {
         }
     )
     .contextMenu {
-      // LazyVStack {
-        basicOperationsMenu
-        // if shouldShowFileOperations {
-        //   fileOperationsMenu
-        // }
-        // if shouldShowImageOperations {
-        //   imageOperationsMenu
-        // }
-      // }
+      basicOperationsMenu
     }
   }
-
-  // 计算可用的标签（排除已经添加的标签）
-  // private var availableTags: [ClipTag] {
-  //   let currentTagIds = Set(item.clipTags?.map { $0.id } ?? [])
-  //   return clipTagViewModel.allTags.filter { !currentTagIds.contains($0.id) }
-  // }
 
   // // 添加复制为纯文本方法
   private func copyAsPlainText() {
