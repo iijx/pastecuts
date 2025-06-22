@@ -40,7 +40,7 @@ struct AgentActionView: View {
 
       // 设置按钮
       Button(action: {
-        openWindow(id: "settings")
+        openWindow(id: "appPreferencesWindow")
       }) {
         Image(systemName: "gearshape")
           .font(.system(size: 16))
@@ -48,6 +48,7 @@ struct AgentActionView: View {
       }
       .buttonStyle(.plain)
       .help("设置")
+      .keyboardShortcut(",", modifiers: .command)
     }
     .padding(.horizontal, 8) // Add some padding if it's a distinct group
   }

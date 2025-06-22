@@ -8,24 +8,35 @@ struct pastecutsApp: App {
   // 使用 @StateObject 管理窗口管理器的单例实例
   @State private var windowManager = WindowManager.shared
 
-  // 应用主场景，这里用 Settings 场景来承载主逻辑（隐藏主窗口，直接用自定义窗口）
+  // 应用主场景
   var body: some Scene {
-    Settings {
-      // EmptyView 作为占位，onAppear 时显示自定义 Panel
-      EmptyView().onAppear {
-        DispatchQueue.main.async {
-          windowManager.showWindow() // 启动时显示 Panel
-        }
-      }
+    // 菜单栏图标场景
+    MenuBarExtra {
+      // windowManager.toggleWindow()
+      // 空内容，因为左键点击直接显示剪贴板，右键点击弹出菜单
+      // EmptyView()
+      MenuBarView()
+    } label: {
+      Image(systemName: "doc.on.clipboard")
+            .font(.system(size: 16))
+            .foregroundColor(.primary)
     }
+    .menuBarExtraStyle(.window)
 
-    // 设置窗口应该作为独立的Scene，与Settings并列
-    WindowGroup(id: "settings") {
-      SettingsView() as SettingsView
+    Window("Preferences", id: "appPreferencesWindow") {
+      SettingsView()
     }
-    .windowResizability(.contentSize)  // 窗口大小固定为内容大小
+    .windowResizability(.contentSize)
     .defaultAppStorage(.standard)
     .windowToolbarStyle(.unifiedCompact)
-    .windowStyle(.hiddenTitleBar)      // 添加这行：隐藏标题栏
+    .windowStyle(.hiddenTitleBar)
+
+    // 这才是真正的设置窗口，通过 ID 打开
+    // WindowGroup(id: "settings-window") {
+    // }
+    // .windowResizability(.contentSize)
+    // .defaultAppStorage(.standard)
+    // .windowToolbarStyle(.unifiedCompact)
+    // .windowStyle(.hiddenTitleBar)
   }
 }

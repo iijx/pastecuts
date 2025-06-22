@@ -17,6 +17,9 @@ class WindowManager {
   private var hotKey: HotKey?
   // 当前窗口所在屏幕（多屏支持）
   private var currentScreen: NSScreen?
+  
+  // 窗口可见状态
+  var isWindowVisible: Bool = false
 
   // 窗口高度
   private let windowHeight: CGFloat = 380
@@ -94,6 +97,9 @@ extension WindowManager {
 
     // 4. 使 panel 成为主窗口并再次确保它在最前
     panel.makeKeyAndOrderFront(nil) // 使 panel 成为主窗口
+    
+    // 5. 更新状态
+    isWindowVisible = true
   }
 
   /// 隐藏窗口（带动画）
@@ -119,6 +125,10 @@ extension WindowManager {
       )
     } completionHandler: {
       panel.orderOut(nil) // 动画结束后彻底隐藏
+      // 更新状态
+      DispatchQueue.main.async {
+        self.isWindowVisible = false
+      }
     }
   }
 }
