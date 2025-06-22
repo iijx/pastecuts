@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import CloudKit
 import Combine
 import Foundation
 import Observation
@@ -75,7 +76,6 @@ class ClipViewModel {
   }
 
   // MARK: - Monitoring Control
-
   func startMonitoring() {
     guard !isMonitoring else { return }
     clipService.startMonitoring()
@@ -112,7 +112,7 @@ class ClipViewModel {
         print("ClipViewModel: Duplicate content detected. Updating existing item and moving to top.")
         existingDuplicateItem.createdAt = Date() // 更新时间戳，使其排在最前面
         try modelContext.save() // 保存更改
-        await self.applyFilter() // 刷新列表
+        await applyFilter() // 刷新列表
         return
       }
       
@@ -130,7 +130,19 @@ class ClipViewModel {
         self.newlyAddedItemId = nil
       }
     } catch {
-      print("ClipViewModel: Error adding item: \(error)")
+      // 检查是否是 CloudKit 错误，特别是空间不足的错误
+      let nsError = error as NSError
+      if let ckError = nsError.userInfo[NSUnderlyingErrorKey] as? CKError, 
+         ckError.code == .quotaExceeded {
+        
+        print("iCloud a/c is full. Data saved locally, but not synced.")
+        // 在这里，您可以触发一个全局的 Toast 或 Alert，来通知用户
+        // 例如： ToastManager.shared.showToast(message: "iCloud 空间已满，数据已本地保存但无法同步", duration: 5)
+        
+      } else {
+        // 对于其他未知错误，仍然打印出来，方便调试
+        print("ClipViewModel: Error adding item: \(error)")
+      }
     }
   }
 
@@ -150,7 +162,7 @@ class ClipViewModel {
       if let item = items.first {
         modelContext.delete(item)
         try modelContext.save()
-        await self.applyFilter() // 刷新列表
+        await applyFilter() // 刷新列表
         print("ClipViewModel: Item removed successfully")
       }
     } catch {
@@ -158,31 +170,39 @@ class ClipViewModel {
     }
   }
 
-  func moveItem(withId id: UUID, toTag clipTag: ClipTag) async {
+  func clearTag(item: ClipItem) async {
     guard let modelContext = modelContext else {
       print("ClipViewModel: ModelContext is nil")
       return
     }
 
+    item.clearTag()
     do {
-      let predicate = #Predicate<ClipItem> { item in
-        item.id == id
-      }
-      let descriptor = FetchDescriptor<ClipItem>(predicate: predicate)
-      let items = try modelContext.fetch(descriptor)
-
-      if let item = items.first {
-        item.addTag(clipTag)
-        try modelContext.save()
-        print("ClipViewModel: Item moved to tag successfully")
-      }
+      try modelContext.save()
+      await applyFilter() // 刷新列表
+      print("ClipViewModel: Item cleared tag successfully")
     } catch {
-      print("ClipViewModel: Error moving item to tag: \(error)")
+      print("ClipViewModel: Error clearing tag: \(error)")
+    }
+  }
+
+  func setTag(item: ClipItem, toTag clipTag: ClipTag) async {
+    guard let modelContext = modelContext else {
+      print("ClipViewModel: ModelContext is nil")
+      return
+    }
+
+    item.setOneTag(clipTag)
+    do {
+      try modelContext.save()
+      await applyFilter() // 刷新列表
+      print("ClipViewModel: Item set tag successfully")
+    } catch {
+      print("ClipViewModel: Error setting tag: \(error)")
     }
   }
 
   // MARK: - Filtering
-
   private func applyFilter() async {
     guard let modelContext = modelContext else {
       filteredClipItems = []
@@ -296,7 +316,7 @@ class ClipViewModel {
       Task {
         await applyFilter()
       }
-      self.activeId = item.id;
+      activeId = item.id;
       print("ClipViewModel: Item moved to front successfully")
     } catch {
       print("ClipViewModel: Error moving item to front: \(error)")

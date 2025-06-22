@@ -36,7 +36,7 @@ final class ClipTagViewModel {
   }
   
   // 重写现有方法，添加数据刷新
-  func addClipTag(name: String, colorHex: String? = nil) -> ClipTag {
+  func addClipTag(name: String, colorHex: String? = nil) {
     // 创建新标签
     let colorHex = colorHex ?? "#0000FF"
     let newClipTag = ClipTag(name: name, colorHex: colorHex)
@@ -45,7 +45,6 @@ final class ClipTagViewModel {
     modelContext?.insert(newClipTag)
     try? modelContext?.save()
     loadAllTags() // 添加后刷新
-    return newClipTag
   }
   
   func updateClipTag(_ clipTag: ClipTag, name: String? = nil, colorHex: String? = nil) {

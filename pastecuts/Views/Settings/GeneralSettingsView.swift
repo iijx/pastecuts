@@ -1,11 +1,14 @@
+import ServiceManagement
 import SwiftUI
 
 struct GeneralSettingsView: View {
-  @AppStorage("openOnLogin") private var openOnLogin = false
-  @AppStorage("runInBackground") private var runInBackground = true
   @AppStorage("iCloudSync") private var iCloudSync = true
   @AppStorage("showInMenuBar") private var showInMenuBar = true
   @AppStorage("soundEffects") private var soundEffects = true
+
+  @State private var isLoginItemEnabled = false
+
+  private let persistenceManager = PersistenceManager.shared
 
   var body: some View {
     ScrollView {
@@ -18,19 +21,19 @@ struct GeneralSettingsView: View {
 
         VStack(spacing: 0) {
           SettingRowWithDivider(title: "登录时打开", isLast: false) {
-            Toggle("", isOn: $openOnLogin)
+            Toggle("", isOn: $isLoginItemEnabled)
+              .onChange(of: isLoginItemEnabled) { oldValue, newValue in
+                toggleLoginItem(enabled: newValue)
+              }
               .toggleStyle(.switch)
               .labelsHidden()
           }
 
-          SettingRowWithDivider(title: "后台运行", isLast: false) {
-            Toggle("", isOn: $runInBackground)
-              .toggleStyle(.switch)
-              .labelsHidden()
-          }
-
-          SettingRowWithDivider(title: "iCloud 同步", subtitle: "已同步 现在", isLast: false) {
+          SettingRowWithDivider(title: "iCloud 同步", subtitle: iCloudSync ? "已启用" : "已停用", isLast: false) {
             Toggle("", isOn: $iCloudSync)
+              .onChange(of: iCloudSync) { oldValue, newValue in
+                  persistenceManager.switchStorage(iCloudSync: newValue)
+              }
               .toggleStyle(.switch)
               .labelsHidden()
           }
@@ -57,6 +60,32 @@ struct GeneralSettingsView: View {
         Spacer()
       }
     }
+    .onAppear(perform: syncLoginItemStatus)
+    .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+        syncLoginItemStatus()
+    }
+  }
+
+  func toggleLoginItem(enabled: Bool) {
+    do {
+      let helperID = "com.iijx.PastecutsHelper"
+      let service = SMAppService.loginItem(identifier: helperID)
+      if enabled {
+        if service.status == .enabled {
+          try? service.unregister()
+        }
+        try service.register()
+      } else {
+        try service.unregister()
+      }
+    } catch {
+      print("设置登录启动失败: \(error)")
+    }
+  }
+
+  private func syncLoginItemStatus() {
+    let service = SMAppService.loginItem(identifier: "com.iijx.PastecutsHelper")
+    isLoginItemEnabled = (service.status == .enabled)
   }
 }
 

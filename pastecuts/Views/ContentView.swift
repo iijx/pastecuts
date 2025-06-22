@@ -10,16 +10,11 @@ import SwiftUI
 
 
 struct ContentView: View {
-  
-  let container: ModelContainer
-
-  init() {
-    container = try! ModelContainer(for: ClipItem.self, ClipContent.self, ClipTag.self)
-  }
+  @State private var persistenceManager = PersistenceManager.shared
 
   var body: some View {
     AppContentView()
-      .modelContainer(container)
+      .modelContainer(persistenceManager.container)
   }
 }
 

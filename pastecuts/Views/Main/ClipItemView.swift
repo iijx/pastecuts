@@ -31,39 +31,40 @@ struct ClipItemView: View {
     item.displayType?.description ?? ""
   }
 
+  private let cancelTagUUID = UUID()
   // 基础操作菜单
   private var basicOperationsMenu: some View {
     Group {
       Button("复制") { onCopy() }
       Button("复制为纯文本") { copyAsPlainText() }
 
-      // 移动到标签子菜单
-      Menu("移动到") {
-        ForEach(clipTagViewModel.allTags, id: \.id) { tag in
-          Button(action: {
-            Task {
-              await clipViewModel.moveItem(withId: item.id, toTag: tag)
-            }
-          }) {
-            HStack(spacing: 8) {
-              if item.clipTags?.contains(where: { $0.id == tag.id }) == true {
-                Image(systemName: "checkmark")
-                  .frame(width: 12, height: 12)
-              } else {
-                // Use a clear Rectangle as a placeholder for alignment
-                Rectangle()
-                  .fill(Color.clear)
-                  .frame(width: 12, height: 12)
-              }
-              Image(nsImage: circleImage(color: NSColor(tag.color)))
-
-              Text(tag.name)
-                .font(.system(size: 13, weight: .medium))
-                .lineLimit(1)
-            }
+      // 移动到标签子菜单（单选，系统自动 ✓）
+      let cancelID = Optional(cancelTagUUID)
+      let tagSelection = Binding<UUID?>(
+        get: { item.clipTags?.first?.id },
+        set: { newValue in
+          if newValue == cancelID {
+            Task { await clipViewModel.clearTag(item: item) }
+          } else if let id = newValue,
+                    let tag = clipTagViewModel.allTags.first(where: { $0.id == id }) {
+            Task { await clipViewModel.setTag(item: item, toTag: tag) }
           }
+        })
+      Picker("移动到", selection: tagSelection) {
+        ForEach(clipTagViewModel.allTags, id: \.id) { tag in
+          HStack(spacing: 8) {
+            Image(nsImage: circleImage(color: NSColor(tag.color)))
+            Text(tag.name)
+              .font(.system(size: 13, weight: .medium))
+          }
+          .tag(Optional(tag.id))
         }
+        Divider()
+        Text("取消标签")
+          .tag(cancelID)
       }
+      .pickerStyle(.menu)
+
 
       Divider()
       Button("删除", role: .destructive) { onDelete() }
@@ -297,20 +298,16 @@ struct ClipItemView: View {
     .padding(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 0))
     .padding(.vertical, 8)
     .simultaneousGesture(
-      TapGesture(count: 1)
-        .onEnded {
+      DragGesture(minimumDistance: 0)
+        .onChanged { _ in
           self.onSelect()
         }
+        .onEnded { _ in }
     )
-    .simultaneousGesture(
-      TapGesture(count: 2)
-        .onEnded {
-          // 双击复制功能
-          self.onCopy()
-          // 显示全局Toast提示
-          ToastManager.shared.showToast(message: "已复制到剪贴板")
-        }
-    )
+    .onTapGesture(count: 2) {
+      self.onCopy()
+      ToastManager.shared.showToast(message: "已复制到剪贴板")
+    }
     .contextMenu {
       basicOperationsMenu
     }

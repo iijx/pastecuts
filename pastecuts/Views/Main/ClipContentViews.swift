@@ -87,7 +87,7 @@ struct ClipContentViews {
     case "cyan": return .cyan
     case "magenta": return Color(red: 1, green: 0, blue: 1)
     case "transparent": return .clear
-    default: break
+    default: break;
     }
     
     // 处理十六进制颜色
@@ -173,9 +173,9 @@ struct ClipContentViews {
     
     // 如果是十六进制，显示 RGB 格式
     if trimmed.hasPrefix("#") {
-      let color = parseColor(from: colorText)
+      // let color = parseColor(from: colorText)
       // 这里可以添加颜色格式转换逻辑
-      return nil // 暂时返回 nil，可以后续扩展
+      return [] // 暂时返回 nil，可以后续扩展
     }
     
     return nil

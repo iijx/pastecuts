@@ -95,26 +95,13 @@ final class ClipItem {
     }
     return ""
   }
-  
-  // Helper methods for tag management
-  func addTag(_ tag: ClipTag) {
-    if var clipTags = clipTags,
-      !clipTags.contains(where: { $0.id == tag.id }) {
-      clipTags.append(tag)
-      // SwiftData automatically manages the inverse relationship
-    }
+
+  func clearTag() {
+    clipTags = []
   }
 
-  func removeAllTags() {
-    clipTags?.removeAll()
-    // SwiftData automatically manages the inverse relationship
-  }
-  
-  func removeTag(_ tag: ClipTag) {
-    if var clipTags = clipTags {
-      clipTags.removeAll(where: { $0.id == tag.id })
-    }
-    // SwiftData automatically manages the inverse relationship
+  func setOneTag(_ tag: ClipTag) {
+    clipTags = [tag]
   }
 
   func addContent(_ content: ClipContent) {
