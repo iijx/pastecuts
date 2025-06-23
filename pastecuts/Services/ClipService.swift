@@ -13,10 +13,6 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
   private var lastChangeCount: Int
   private var monitoringTask: Task<Void, Never>?
   
-  // 添加忽略标志
-  private var shouldIgnoreNextChange = false
-  private var ignoreChangeCount: Int = 0
-
   private let newItemSubject = PassthroughSubject<ClipItem, Never>()
   var newItemPublisher: AnyPublisher<ClipItem, Never> {
     return newItemSubject.eraseToAnyPublisher()
@@ -84,26 +80,9 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
   }
 
   // MARK: - Private Methods
-
-  // 添加方法来设置忽略标志
-  func setIgnoreNextChange() {
-    shouldIgnoreNextChange = true
-    ignoreChangeCount = pasteboard.changeCount + 1
-  }
-
   private func checkClipboard() async {
     let currentChangeCount = pasteboard.changeCount
     guard currentChangeCount != lastChangeCount else { return }
-
-    // 检查是否应该忽略这次变化
-    print("shouldIgnoreNextChange: \(shouldIgnoreNextChange)", currentChangeCount, ignoreChangeCount)
-    if shouldIgnoreNextChange && currentChangeCount == ignoreChangeCount {
-      await MainActor.run {
-        self.lastChangeCount = currentChangeCount
-        self.shouldIgnoreNextChange = false
-      }
-      return
-    }
 
     await MainActor.run {
       self.lastChangeCount = currentChangeCount
@@ -114,6 +93,12 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
       NSWorkspace.shared.frontmostApplication
     }
     let bundleId = sourceApp?.bundleIdentifier
+
+    // 如果来源是本应用，直接忽略
+    print("bundleId", bundleId == "com.iijx.pastecuts")
+    if bundleId == "com.iijx.pastecuts" {
+      return
+    }
 
     // 异步解析内容
     if let clipboardItem = await readFromPasteboard(sourceAppBundleId: bundleId) {

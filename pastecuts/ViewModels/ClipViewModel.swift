@@ -282,9 +282,6 @@ class ClipViewModel {
       return
     }
     
-    // 设置忽略下一次剪贴板变化
-    clipService.setIgnoreNextChange()
-    
     let pasteboard = NSPasteboard.general
     pasteboard.clearContents()
 
