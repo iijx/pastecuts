@@ -12,9 +12,6 @@ struct pastecutsApp: App {
   var body: some Scene {
     // 菜单栏图标场景
     MenuBarExtra {
-      // windowManager.toggleWindow()
-      // 空内容，因为左键点击直接显示剪贴板，右键点击弹出菜单
-      // EmptyView()
       MenuBarView()
     } label: {
       Image(systemName: "doc.on.clipboard")
@@ -30,13 +27,5 @@ struct pastecutsApp: App {
     .defaultAppStorage(.standard)
     .windowToolbarStyle(.unifiedCompact)
     .windowStyle(.hiddenTitleBar)
-
-    // 这才是真正的设置窗口，通过 ID 打开
-    // WindowGroup(id: "settings-window") {
-    // }
-    // .windowResizability(.contentSize)
-    // .defaultAppStorage(.standard)
-    // .windowToolbarStyle(.unifiedCompact)
-    // .windowStyle(.hiddenTitleBar)
   }
 }

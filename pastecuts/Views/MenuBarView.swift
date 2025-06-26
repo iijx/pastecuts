@@ -2,7 +2,6 @@ import Observation
 import SwiftUI
 
 struct MenuBarView: View {
-  @Bindable(WindowManager.shared) var windowManager
   @Environment(\.openWindow) private var openWindow
   
   var body: some View {
@@ -28,7 +27,7 @@ struct MenuBarView: View {
 
       // 显示 pastecuts
       Button(action: {
-        windowManager.toggleWindow();
+        WindowManager.shared.toggleWindow();
       }) {
         HStack {
           Image(systemName: "doc.on.clipboard")

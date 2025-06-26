@@ -2,7 +2,6 @@ import AppKit
 import HotKey
 import SwiftUI
 
-@Observable
 class WindowManager {
   // 单例模式，方便全局访问
   static let shared = WindowManager()

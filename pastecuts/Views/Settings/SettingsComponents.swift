@@ -14,7 +14,7 @@ struct SettingRow<Content: View>: View {
   var body: some View {
     HStack {
       Text(title)
-        .frame(width: 150, alignment: .leading)
+        .frame(minWidth: 120, maxWidth: 140, alignment: .leading)
 
       Spacer()
 

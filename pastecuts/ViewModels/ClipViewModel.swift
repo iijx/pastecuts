@@ -397,21 +397,31 @@ class ClipViewModel {
     simulatePasteCommand()
   }
 
-  func pasteItemAsPlainText(_ item: ClipItem) {
+  func copyItemAsPlainText(_ item: ClipItem) {
     guard let contents = item.contents, !contents.isEmpty else {
-      ToastManager.shared.showToast(message: "无内容可粘贴")
+      ToastManager.shared.showToast(message: "无内容可复制")
       return
     }
 
-    if contents[0].type == .text, let text = contents[0].getText() {
-      let pasteboard = NSPasteboard.general
-      pasteboard.clearContents()
-      pasteboard.setString(text, forType: .string)
-      simulatePasteCommand()
+    let pasteboard = NSPasteboard.general
+    pasteboard.clearContents()
+
+    // 提取纯文本内容
+    var plainTextContent = ""
+    for content in contents {
+      if let text = content.getText() {
+        if !plainTextContent.isEmpty {
+          plainTextContent += "\n"
+        }
+        plainTextContent += text
+      }
+    }
+
+    if !plainTextContent.isEmpty {
+      pasteboard.setString(plainTextContent, forType: .string)
+      ToastManager.shared.showToast(message: "已复制为纯文本")
     } else {
-      copyItemToClip(item)
-      simulatePasteCommand()
-      ToastManager.shared.showToast(message: "内容非文本，已常规粘贴")
+      ToastManager.shared.showToast(message: "无文本内容可复制")
     }
   }
 

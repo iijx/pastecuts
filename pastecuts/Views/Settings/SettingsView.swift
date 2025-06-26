@@ -13,7 +13,7 @@ struct SettingsView: View {
         .ignoresSafeArea(.all, edges: .top) // 自定义分割线
       contentView
     }
-    .frame(minWidth: 400, minHeight: 500) // 将 minWidth 从 500 改为 400
+    .frame(minWidth: 320, maxWidth: 550, minHeight: 480)
   }
 
   // MARK: - 子视图
@@ -27,7 +27,7 @@ struct SettingsView: View {
     }
     .padding(.top, 16)
     .padding(.horizontal, 8)
-    .frame(width: 180)
+    .frame(width: 160)
   }
 
   private func navigationButton(for index: Int) -> some View {

@@ -22,8 +22,7 @@ struct ClipItemView: View {
 
   let onSelect: () -> Void
   let onCopy: () -> Void
-  let onPaste: () -> Void
-  let onPasteAsPlainText: () -> Void
+  let onCopyAsPlainText: () -> Void
   let onDelete: () -> Void
 
   // 获取描述文本
@@ -36,7 +35,7 @@ struct ClipItemView: View {
   private var basicOperationsMenu: some View {
     Group {
       Button("复制") { onCopy() }
-      Button("复制为纯文本") { copyAsPlainText() }
+      Button("复制为纯文本") { onCopyAsPlainText() }
 
       // 移动到标签子菜单（单选，系统自动 ✓）
       let cancelID = Optional(cancelTagUUID)
@@ -298,7 +297,7 @@ struct ClipItemView: View {
     .padding(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 0))
     .padding(.vertical, 8)
     .simultaneousGesture(
-      DragGesture(minimumDistance: 0)
+      DragGesture(minimumDistance: 5)
         .onChanged { _ in
           self.onSelect()
         }
@@ -306,39 +305,12 @@ struct ClipItemView: View {
     )
     .onTapGesture(count: 2) {
       self.onCopy()
-      ToastManager.shared.showToast(message: "已复制到剪贴板")
+    }
+    .onTapGesture(count: 1) {
+      self.onSelect()
     }
     .contextMenu {
       basicOperationsMenu
-    }
-  }
-
-  // // 添加复制为纯文本方法
-  private func copyAsPlainText() {
-    guard let contents = item.contents, !contents.isEmpty else {
-      ToastManager.shared.showToast(message: "无内容可复制")
-      return
-    }
-
-    let pasteboard = NSPasteboard.general
-    pasteboard.clearContents()
-
-    // 提取纯文本内容
-    var plainTextContent = ""
-    for content in contents {
-      if let text = content.getText() {
-        if !plainTextContent.isEmpty {
-          plainTextContent += "\n"
-        }
-        plainTextContent += text
-      }
-    }
-
-    if !plainTextContent.isEmpty {
-      pasteboard.setString(plainTextContent, forType: .string)
-      ToastManager.shared.showToast(message: "已复制为纯文本")
-    } else {
-      ToastManager.shared.showToast(message: "无文本内容可复制")
     }
   }
 }

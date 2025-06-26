@@ -29,11 +29,8 @@ struct MainView: View {
                 onCopy: {
                   clipViewModel.copyItemToClip(item)
                 },
-                onPaste: {
-                  clipViewModel.pasteItem(item)
-                },
-                onPasteAsPlainText: {
-                  clipViewModel.pasteItemAsPlainText(item)
+                onCopyAsPlainText: {
+                  clipViewModel.copyItemAsPlainText(item)
                 },
                 onDelete: {
                   Task {
