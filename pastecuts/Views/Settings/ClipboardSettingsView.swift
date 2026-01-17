@@ -4,15 +4,12 @@ struct ClipboardSettingsView: View {
   @AppStorage("maxRetentionDays") private var maxRetentionDays = 30
   @State private var clipViewModel = ClipViewModel.shared
   @State private var showFirstAlert = false
+  @State private var isCleaningExpired = false
 
   // 定义非线性的时间选项
   private let retentionOptions: [(days: Int, label: String)] = [
     (1, "1天"),
-    (2, "2天"),
     (3, "3天"),
-    (4, "4天"),
-    (5, "5天"),
-    (6, "6天"),
     (7, "7天"),
     (30, "1个月"),
     (90, "3个月"),
@@ -66,6 +63,10 @@ struct ClipboardSettingsView: View {
                       let index = Int(newValue.rounded())
                       if index < retentionOptions.count {
                         maxRetentionDays = retentionOptions[index].days
+                        // 设置改变后立即清理过期数据
+                        Task {
+                          await clipViewModel.cleanupExpiredItems()
+                        }
                       }
                     }
                   ),
@@ -108,9 +109,28 @@ struct ClipboardSettingsView: View {
                   .font(.caption)
                   .foregroundColor(.secondary)
               }
+              
+              // 说明文字
+              Text("超过设定时长的剪贴板记录将被自动删除")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .padding(.top, 4)
             }
           }
 
+          SettingRowWithDivider(title: "清理过期记录", isLast: false) {
+            Button(isCleaningExpired ? "清理中..." : "立即清理") {
+              isCleaningExpired = true
+              Task {
+                await clipViewModel.cleanupExpiredItems()
+                isCleaningExpired = false
+                ToastManager.shared.showToast(message: "已清理过期记录")
+              }
+            }
+            .buttonStyle(.bordered)
+            .disabled(isCleaningExpired)
+          }
+          
           SettingRowWithDivider(title: "清空剪贴板历史", isLast: true) {
             Button("清空", role: .destructive) {
               showFirstAlert = true

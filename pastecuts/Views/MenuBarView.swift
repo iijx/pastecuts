@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import AppKit
 
 struct MenuBarView: View {
   @Environment(\.openWindow) private var openWindow
@@ -10,6 +11,10 @@ struct MenuBarView: View {
       Button(action: {
         // 打开设置窗口
         openWindow(id: "appPreferencesWindow")
+        // 激活应用程序，使设置窗口显示在最前面
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+          NSApp.activate(ignoringOtherApps: true)
+        }
       }) {
         HStack {
           Image(systemName: "gear")

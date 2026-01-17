@@ -4,7 +4,6 @@ import SwiftUI
 struct GeneralSettingsView: View {
   @AppStorage("iCloudSync") private var iCloudSync = true
   @AppStorage("showInMenuBar") private var showInMenuBar = true
-  @AppStorage("soundEffects") private var soundEffects = true
 
   @State private var isLoginItemEnabled = false
 
@@ -44,11 +43,6 @@ struct GeneralSettingsView: View {
               .labelsHidden()
           }
 
-          SettingRowWithDivider(title: "音效", isLast: true) {
-            Toggle("", isOn: $soundEffects)
-              .toggleStyle(.switch)
-              .labelsHidden()
-          }
         }
         .overlay(
           RoundedRectangle(cornerRadius: 8)

@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 struct AboutView: View {
   var body: some View {
@@ -27,13 +28,13 @@ struct AboutView: View {
       }
       
       VStack(spacing: 12) {
-        Button("检查更新") {
-          // 检查更新逻辑
-        }
-        .buttonStyle(.borderedProminent)
         
         Button("反馈问题") {
-          // 打开反馈页面
+          let email = "iijx@icloud.com"
+          let subject = "PasteCuts Feedback"
+          if let url = URL(string: "mailto:\(email)?subject=\(subject.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")") {
+            NSWorkspace.shared.open(url)
+          }
         }
         .buttonStyle(.bordered)
       }

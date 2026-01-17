@@ -101,9 +101,10 @@ class ClipViewModel {
   
     // 检查是否已存在相同内容
     do {
-      let descriptor = FetchDescriptor<ClipItem>(
+      var descriptor = FetchDescriptor<ClipItem>(
         sortBy: [SortDescriptor(\ClipItem.createdAt, order: .reverse)]
       )
+      descriptor.fetchLimit = 10
       let existingItems = try modelContext.fetch(descriptor)
       
       // 检查最近的几个项目是否有重复内容
@@ -143,30 +144,6 @@ class ClipViewModel {
         // 对于其他未知错误，仍然打印出来，方便调试
         print("ClipViewModel: Error adding item: \(error)")
       }
-    }
-  }
-
-  func removeItem(withId id: UUID) async {
-    guard let modelContext = modelContext else {
-      print("ClipViewModel: ModelContext is nil")
-      return
-    }
-
-    do {
-      let predicate = #Predicate<ClipItem> { item in
-        item.id == id
-      }
-      let descriptor = FetchDescriptor<ClipItem>(predicate: predicate)
-      let items = try modelContext.fetch(descriptor)
-
-      if let item = items.first {
-        modelContext.delete(item)
-        try modelContext.save()
-        await applyFilter() // 刷新列表
-        print("ClipViewModel: Item removed successfully")
-      }
-    } catch {
-      print("ClipViewModel: Error removing item: \(error)")
     }
   }
 
@@ -251,10 +228,11 @@ class ClipViewModel {
       }
     }
 
-    let descriptor = FetchDescriptor<ClipItem>(
+    var descriptor = FetchDescriptor<ClipItem>(
       predicate: finalPredicate,
       sortBy: [SortDescriptor(\ClipItem.createdAt, order: .reverse)]
     )
+    descriptor.fetchLimit = 50
 
     do {
       let newItems = try modelContext.fetch(descriptor)
@@ -468,6 +446,49 @@ class ClipViewModel {
     }
   }
 
+  func removeItem(withId id: UUID) async {
+    guard let modelContext = modelContext else {
+      print("ClipViewModel: ModelContext is nil")
+      return
+    }
+
+    do {
+      // 先从 UI 列表中移除，避免在删除过程中访问
+      filteredClipItems.removeAll { $0.id == id }
+      if activeId == id {
+        activeId = nil
+      }
+      
+      let predicate = #Predicate<ClipItem> { item in
+        item.id == id
+      }
+      let descriptor = FetchDescriptor<ClipItem>(predicate: predicate)
+      let items = try modelContext.fetch(descriptor)
+
+      if let item = items.first {
+        // 先清理该项目的所有 contents 文件
+        // 通过直接查询 ClipContent 来避免通过关系访问
+        let contentPredicate = #Predicate<ClipContent> { content in
+          content.clipItem?.id == id
+        }
+        let contentDescriptor = FetchDescriptor<ClipContent>(predicate: contentPredicate)
+        let contents = try modelContext.fetch(contentDescriptor)
+        
+        for content in contents {
+          content.cleanupFile()
+        }
+        
+        modelContext.delete(item)
+        try modelContext.save()
+        print("ClipViewModel: Item removed successfully")
+      }
+    } catch {
+      print("ClipViewModel: Error removing item: \(error)")
+      // 发生错误时重新应用过滤器
+      await applyFilter()
+    }
+  }
+
   // 在ClipViewModel类中添加公开的清空方法
   func clearAllItems() async {
     guard let modelContext = modelContext else {
@@ -478,25 +499,114 @@ class ClipViewModel {
     // 添加调试信息
     print("ClipViewModel: Before clearing - filteredClipItems.count = \(filteredClipItems.count)")
     
+    // 关键：立即清空 UI 引用，防止在删除过程中访问已删除的对象
+    filteredClipItems = []
+    activeId = nil
+    
+    // 等待 SwiftUI 完成视图更新，确保不会访问即将删除的对象
+    // SwiftUI 的视图更新是异步的，需要给足够的时间让所有视图完全更新
+    try? await Task.sleep(nanoseconds: 200_000_000) // 0.2 秒
+    
+    print("ClipViewModel: UI cleared, proceeding with deletion")
+    
     do {
-      let predicate = #Predicate<ClipItem> { _ in true }
-      let descriptor = FetchDescriptor<ClipItem>(predicate: predicate)
-      let items = try modelContext.fetch(descriptor)
-  
-      print("ClipViewModel: Database items count = \(items.count)")
-      print("ClipViewModel: filteredClipItems count = \(filteredClipItems.count)")
+      // 1. 先清理所有物理文件 (Cleanup physical files first)
+      // 直接获取所有 ClipContent，避免通过 item.contents 关系访问导致的 detached context 错误
+      let contentDescriptor = FetchDescriptor<ClipContent>()
+      let allContents = try modelContext.fetch(contentDescriptor)
       
-      for item in items {
+      print("ClipViewModel: Found \(allContents.count) content items to inspect for cleanup")
+      
+      for content in allContents {
+        content.cleanupFile()
+      }
+      
+      // 2. 删除所有 ClipItem (Delete all items)
+      // ClipItem 删除会自动级联删除 ClipContent 数据库记录 (Cascade delete will handle DB records)
+      let itemDescriptor = FetchDescriptor<ClipItem>()
+      let allItems = try modelContext.fetch(itemDescriptor)
+  
+      print("ClipViewModel: Found \(allItems.count) clip items to delete")
+      
+      for item in allItems {
         modelContext.delete(item)
       }
+      
       try modelContext.save()
       print("ClipViewModel: All items cleared successfully")
   
-      // 更新过滤后的项目列表
-      await applyFilter()
-      print("ClipViewModel: After applyFilter - filteredClipItems.count = \(filteredClipItems.count)")
+      // 最后再次确认清空状态
+      print("ClipViewModel: After clearing - filteredClipItems.count = \(filteredClipItems.count)")
     } catch {
       print("ClipViewModel: Error clearing all items: \(error)")
+      // 发生错误时也确保 UI 是清空状态
+      filteredClipItems = []
+      activeId = nil
+    }
+  }
+  
+  // MARK: - 清理过期数据
+  
+  /// 清理过期的剪贴板项
+  /// 根据用户设置的历史保存时长，删除过期的数据
+  func cleanupExpiredItems() async {
+    guard let modelContext = modelContext else {
+      print("ClipViewModel: ModelContext is nil")
+      return
+    }
+    
+    // 从 UserDefaults 读取保存时长（天数）
+    let maxRetentionDays = UserDefaults.standard.integer(forKey: "maxRetentionDays")
+    let retentionDays = maxRetentionDays > 0 ? maxRetentionDays : 30 // 默认30天
+    
+    // 计算过期时间点
+    let expirationDate = Calendar.current.date(byAdding: .day, value: -retentionDays, to: Date()) ?? Date()
+    let now = Date()
+    
+    print("ClipViewModel: Cleaning up items older than \(retentionDays) days (before \(expirationDate))")
+    
+    do {
+      // 查询所有过期的项
+      let predicate = #Predicate<ClipItem> { item in
+        (item.createdAt ?? now) < expirationDate
+      }
+      
+      let descriptor = FetchDescriptor<ClipItem>(predicate: predicate)
+      let expiredItems = try modelContext.fetch(descriptor)
+      
+      guard !expiredItems.isEmpty else {
+        print("ClipViewModel: No expired items found")
+        return
+      }
+      
+      print("ClipViewModel: Found \(expiredItems.count) expired items to delete")
+      
+      // 收集所有要删除的 item ID
+      let itemIds = expiredItems.map { $0.id }
+      
+      // 查询所有相关的 ClipContent 进行清理
+      let allContentsDescriptor = FetchDescriptor<ClipContent>()
+      let allContents = try modelContext.fetch(allContentsDescriptor)
+      
+      // 过滤出属于过期项的内容并清理文件
+      for content in allContents {
+        if let clipItemId = content.clipItem?.id, itemIds.contains(clipItemId) {
+          content.cleanupFile()
+        }
+      }
+      
+      // 删除所有过期的数据库记录
+      for item in expiredItems {
+        modelContext.delete(item)
+      }
+      
+      try modelContext.save()
+      print("ClipViewModel: Successfully deleted \(expiredItems.count) expired items")
+      
+      // 刷新列表
+      await applyFilter()
+    } catch {
+      print("ClipViewModel: Error cleaning up expired items: \(error)")
     }
   }
 }

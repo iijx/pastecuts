@@ -296,21 +296,67 @@ struct ClipItemView: View {
     )
     .padding(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 0))
     .padding(.vertical, 8)
-    .simultaneousGesture(
-      DragGesture(minimumDistance: 5)
-        .onChanged { _ in
-          self.onSelect()
-        }
-        .onEnded { _ in }
-    )
+
     .onTapGesture(count: 2) {
       self.onCopy()
     }
-    .onTapGesture(count: 1) {
-      self.onSelect()
-    }
+    .background(MouseEventObserver {
+      if !self.isActive {
+        self.onSelect()
+      }
+    })
     .contextMenu {
       basicOperationsMenu
+    }
+  }
+}
+
+// 监听鼠标按键（左键/右键）实现即时选中
+struct MouseEventObserver: NSViewRepresentable {
+  let onMouseDown: () -> Void
+
+  func makeNSView(context: Context) -> NSView {
+    let view = MouseView()
+    view.onMouseDown = onMouseDown
+    return view
+  }
+
+  func updateNSView(_ nsView: NSView, context: Context) {}
+
+  class MouseView: NSView {
+    var onMouseDown: (() -> Void)?
+    private var monitor: Any?
+
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      setupMonitor()
+    }
+
+    private func setupMonitor() {
+      if let monitor = monitor {
+        NSEvent.removeMonitor(monitor)
+        self.monitor = nil
+      }
+      
+      if window != nil {
+        // 监听左键和右键按下事件
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+          guard let self = self else { return event }
+          
+          // 转换坐标并检查点击是否在视图范围内
+          let location = self.convert(event.locationInWindow, from: nil)
+          if self.bounds.contains(location) {
+             self.onMouseDown?()
+          }
+          return event
+        }
+      }
+    }
+    
+    deinit {
+      if let monitor = monitor {
+        NSEvent.removeMonitor(monitor)
+      }
     }
   }
 }

@@ -23,7 +23,7 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
   private let logger = Logger(subsystem: "com.pastecuts.app", category: "ClipService")
 
   // MARK: - Constants
-  private static let monitoringInterval: Duration = .milliseconds(50)
+  private static let monitoringInterval: Duration = .milliseconds(600)
 
   // MARK: - Initialization
   override init() {

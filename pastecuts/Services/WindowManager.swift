@@ -262,7 +262,7 @@ extension WindowManager {
   /// 设置全局快捷键（Command+Shift+E）用于显示/隐藏窗口
   private func setupHotkey() {
     hotKey = HotKey(
-      key: .e,
+      key: .c,
       modifiers: [.command, .shift],
       keyDownHandler: { [weak self] in
         self?.toggleWindow()

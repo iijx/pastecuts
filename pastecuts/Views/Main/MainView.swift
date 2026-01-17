@@ -3,11 +3,8 @@ import SwiftUI
 import SwiftData
 
 struct MainView: View {
-  // @Query(sort: \ClipItem.createdAt, order: .reverse, animation: .default) var clipItems: [ClipItem]
-
   private var clipViewModel = ClipViewModel.shared
   private var appState = AppState.shared
-
   private var hasClipItems: Bool {
     return clipViewModel.filteredClipItems.count > 0
   }
@@ -18,7 +15,7 @@ struct MainView: View {
         emptyStateView
       } else {
         ScrollView(.horizontal, showsIndicators: false) {
-          HStack(spacing: 0) {
+          LazyHStack(spacing: 0) {
             ForEach(clipViewModel.filteredClipItems, id:\.id) { item in
               ClipItemView(
                 item: item,
@@ -47,7 +44,7 @@ struct MainView: View {
               // ))
             }
           }
-          // .animation(.spring(response: 0.5, dampingFraction: 0.7), value: clipViewModel.filteredClipItems.count)
+          .animation(.spring(response: 0.5, dampingFraction: 0.7), value: clipViewModel.filteredClipItems.count)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       }

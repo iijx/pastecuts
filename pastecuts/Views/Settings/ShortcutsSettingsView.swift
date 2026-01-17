@@ -12,14 +12,6 @@ struct ShortcutsSettingsView: View {
         
         VStack(spacing: 0) {
           SettingRowWithDivider(title: "打开主面板", isLast: false) {
-            ShortcutDisplay("⌘ + Shift + V")
-          }
-          
-          SettingRowWithDivider(title: "快速粘贴", isLast: false) {
-            ShortcutDisplay("⌘ + V")
-          }
-          
-          SettingRowWithDivider(title: "清空剪贴板", isLast: true) {
             ShortcutDisplay("⌘ + Shift + C")
           }
         }

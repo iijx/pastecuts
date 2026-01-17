@@ -60,6 +60,11 @@ struct AppContentView: View {
     appState.setModelContext(modelContext)
     clipViewModel.setModelContext(modelContext)
     clipTagViewModel.setModelContext(modelContext)
+    
+    // 应用启动时清理过期的剪贴板数据
+    Task {
+      await clipViewModel.cleanupExpiredItems()
+    }
   }
 }
 

@@ -352,4 +352,18 @@ final class ClipContent {
       return ""
     }
   }
+
+  // Cleanup physical file
+  func cleanupFile() {
+    guard let path = sandboxFilePath else { return }
+    let fileManager = FileManager.default
+    if fileManager.fileExists(atPath: path) {
+      do {
+        try fileManager.removeItem(atPath: path)
+        print("Deleted file at: \(path)")
+      } catch {
+        print("Failed to delete file at \(path): \(error)")
+      }
+    }
+  }
 }
