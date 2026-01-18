@@ -14,7 +14,7 @@ struct pastecutsApp: App {
     MenuBarExtra {
       MenuBarView()
     } label: {
-      Image(systemName: "doc.on.clipboard")
+      Image("MenuAppIcon")
             .font(.system(size: 16))
             .foregroundColor(.primary)
     }

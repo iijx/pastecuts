@@ -7,7 +7,7 @@ struct AboutView: View {
       Spacer()
       
       VStack(spacing: 20) {
-        Image(systemName: "doc.on.clipboard.fill")
+        Image("AppIcon256")
           .font(.system(size: 64))
           .foregroundStyle(.blue.gradient)
           .symbolRenderingMode(.hierarchical)
