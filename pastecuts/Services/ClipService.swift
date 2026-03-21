@@ -12,6 +12,8 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
   private let pasteboard = NSPasteboard.general
   private var lastChangeCount: Int
   private var monitoringTask: Task<Void, Never>?
+  /// 记录本应用自己写入剪贴板后的 changeCount，用于忽略自我触发
+  private var lastSelfChangeCount: Int = -1
   
   private let newItemSubject = PassthroughSubject<ClipItem, Never>()
   var newItemPublisher: AnyPublisher<ClipItem, Never> {
@@ -26,7 +28,7 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
   private static let monitoringInterval: Duration = .milliseconds(600)
 
   // MARK: - Initialization
-  override init() {
+  private override init() {
     lastChangeCount = pasteboard.changeCount
     super.init()
   }
@@ -88,14 +90,18 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
       self.lastChangeCount = currentChangeCount
     }
 
+    // 如果是本应用自己写入的剪贴板变化，直接忽略
+    if currentChangeCount == lastSelfChangeCount {
+      return
+    }
+
     // 获取当前活动应用
     let sourceApp = await MainActor.run {
       NSWorkspace.shared.frontmostApplication
     }
     let bundleId = sourceApp?.bundleIdentifier
 
-    // 如果来源是本应用，直接忽略
-    print("bundleId", bundleId == "com.iijx.pastecuts")
+    // 如果来源是本应用，直接忽略（作为二级保护）
     if bundleId == "com.iijx.pastecuts" {
       return
     }
@@ -106,22 +112,43 @@ class ClipService: NSObject, QLPreviewPanelDataSource {
     }
   }
 
+  /// 标记当前剪贴板变化为本应用自己产生的，ClipService 将忽略此次变化
+  func markSelfChange() {
+    lastSelfChangeCount = pasteboard.changeCount
+  }
+
   // MARK: - Content Reading
   private func readFromPasteboard(sourceAppBundleId: String?) async -> ClipItem? {
     let newItem = ClipItem(id: UUID(), sourceAppBundleIdentifier: sourceAppBundleId)
     logger.debug("ClipService has newItem: \(newItem.id)")
 
-    // 使用 async let 并行处理不同类型的内容
-    async let fileResult = processFileContent(for: newItem)
-    async let imageResult = processImageContent(for: newItem)
-    async let textResult = processTextContent(for: newItem)
-    async let richTextResult = processRichTextContent(for: newItem)
+    // 串行处理不同类型的内容，避免并发写入 item.contents 导致数据竞争
+    let hasRichText = await processRichTextContent(for: newItem)
+    let hasFile = await processFileContent(for: newItem)
+    let hasImage = await processImageContent(for: newItem)
+    let hasText = await processTextContent(for: newItem)
 
-    let results = await [richTextResult, fileResult, imageResult, textResult]
-    let hasContent = results.contains(true)
+    let hasContent = hasRichText || hasFile || hasImage || hasText
 
     guard hasContent else {
       return nil
+    }
+
+    // 补充搜索索引：如果没有文本内容但有文件/图片，用文件名等信息作为搜索片段
+    if newItem.searchableTextSnippetLowercased == nil {
+      var snippets: [String] = []
+      if let contents = newItem.contents {
+        for content in contents {
+          if content.type == .file, let path = content.filePath {
+            snippets.append(URL(fileURLWithPath: path).lastPathComponent)
+          } else if content.type == .image {
+            snippets.append("图片 image")
+          }
+        }
+      }
+      if !snippets.isEmpty {
+        newItem.searchableTextSnippetLowercased = snippets.joined(separator: " ").lowercased()
+      }
     }
 
     // 设置显示类型

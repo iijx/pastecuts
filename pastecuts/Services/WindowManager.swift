@@ -16,6 +16,8 @@ class WindowManager {
   private var hotKey: HotKey?
   // 当前窗口所在屏幕（多屏支持）
   private var currentScreen: NSScreen?
+  // 全局点击监听，用于点击外部自动关闭面板
+  private var globalClickMonitor: Any?
   
   // 窗口可见状态
   var isWindowVisible: Bool = false
@@ -64,7 +66,7 @@ extension WindowManager {
     let screenVisibleFrame = screen.visibleFrame // 屏幕可见区域（排除 Dock、菜单栏）
 
     // 1. 设置动画的初始状态：完全透明，并位于屏幕可见区域下方 (动画起始位置)
-    panel.alphaValue = 0.8 // Changed: Start fully transparent for a standard fade-in
+    panel.alphaValue = 0.0 // 从完全透明开始淡入
     let initialFrame = NSRect(
       x: screenFrame.minX,
       y: screenVisibleFrame.minY - windowHeight, // 从屏幕可见区域下方开始
@@ -97,8 +99,32 @@ extension WindowManager {
     // 4. 使 panel 成为主窗口并再次确保它在最前
     panel.makeKeyAndOrderFront(nil) // 使 panel 成为主窗口
     
-    // 5. 更新状态
+    // 5. 添加全局点击监听，点击面板外部时自动隐藏
+    addGlobalClickMonitor()
+    
+    // 6. 更新状态
     isWindowVisible = true
+  }
+
+  /// 添加全局点击监听，实现点击外部自动关闭
+  private func addGlobalClickMonitor() {
+    removeGlobalClickMonitor()
+    globalClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+      guard let self = self, let panel = self.panel, panel.isVisible else { return }
+      // 如果点击不在面板窗口内，则隐藏
+      let mouseLocation = NSEvent.mouseLocation
+      if !panel.frame.contains(mouseLocation) {
+        self.hideWindow()
+      }
+    }
+  }
+
+  /// 移除全局点击监听
+  private func removeGlobalClickMonitor() {
+    if let monitor = globalClickMonitor {
+      NSEvent.removeMonitor(monitor)
+      globalClickMonitor = nil
+    }
   }
 
   /// 隐藏窗口（带动画）
@@ -112,7 +138,7 @@ extension WindowManager {
       context.timingFunction = .init(name: .easeInEaseOut)
 
       // 同时执行位置和透明度动画
-      panel.animator().alphaValue = 0.8 // Changed: Fade to fully transparent
+      panel.animator().alphaValue = 0.0 // 渐变至完全透明
       panel.animator().setFrame(
         NSRect(
           x: screenFrame.minX,
@@ -122,11 +148,13 @@ extension WindowManager {
         ),
         display: true
       )
-    } completionHandler: {
+    } completionHandler: { [weak self] in
       panel.orderOut(nil) // 动画结束后彻底隐藏
+      // 移除全局点击监听
+      self?.removeGlobalClickMonitor()
       // 更新状态
       DispatchQueue.main.async {
-        self.isWindowVisible = false
+        self?.isWindowVisible = false
       }
     }
   }

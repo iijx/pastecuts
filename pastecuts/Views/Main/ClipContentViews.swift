@@ -130,12 +130,20 @@ struct ClipContentViews {
     var hexNumber: UInt64 = 0
     
     if scanner.scanHexInt64(&hexNumber) {
-      let r = Double((hexNumber & 0xff0000) >> 16) / 255
-      let g = Double((hexNumber & 0x00ff00) >> 8) / 255
-      let b = Double(hexNumber & 0x0000ff) / 255
-      let a = hexSanitized.count == 8 ? Double((hexNumber & 0xff000000) >> 24) / 255 : 1.0
-      
-      return Color(red: r, green: g, blue: b, opacity: a)
+      if hexSanitized.count == 8 {
+        // #RRGGBBAA 格式
+        let r = Double((hexNumber & 0xff000000) >> 24) / 255
+        let g = Double((hexNumber & 0x00ff0000) >> 16) / 255
+        let b = Double((hexNumber & 0x0000ff00) >> 8) / 255
+        let a = Double(hexNumber & 0x000000ff) / 255
+        return Color(red: r, green: g, blue: b, opacity: a)
+      } else {
+        // #RRGGBB 格式
+        let r = Double((hexNumber & 0xff0000) >> 16) / 255
+        let g = Double((hexNumber & 0x00ff00) >> 8) / 255
+        let b = Double(hexNumber & 0x0000ff) / 255
+        return Color(red: r, green: g, blue: b)
+      }
     }
     
     return .gray

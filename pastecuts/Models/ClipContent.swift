@@ -224,16 +224,7 @@ final class ClipContent {
   }
 
   static func isImageFile(url: URL) -> Bool {
-    if #available(macOS 11.0, *) {
-        if let type = try? url.resourceValues(forKeys: [.contentTypeKey]).contentType {
-            return type.conforms(to: .image)
-        }
-    }
-
-    // fallback to extension check
-    let ext = url.pathExtension.lowercased()
-    let imageExtensions = ["png", "jpg", "jpeg", "gif", "heic", "webp", "tiff", "bmp", "ico"]
-    return imageExtensions.contains(ext)
+    return ClipDisplayType.isImageFile(url: url)
   }
 
   static func createFileContent(fileURL: URL, checkIsNeedCache: Bool = true) -> ClipContent {
@@ -314,6 +305,9 @@ final class ClipContent {
   func getText() -> String? {
     if let text = text {
       return text
+    } else if let path = sandboxFilePath, (type == .text) {
+      // 大文本存储在沙盒文件中
+      return try? String(contentsOf: URL(fileURLWithPath: path), encoding: .utf8)
     } else if let path = filePath, type == .text {
       return try? String(contentsOf: URL(fileURLWithPath: path), encoding: .utf8)
     }

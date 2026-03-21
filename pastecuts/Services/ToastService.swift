@@ -10,8 +10,6 @@ class ToastManager {
     func showToast(message: String, duration: TimeInterval = 0.5) {
         DispatchQueue.main.async {
             self.createToastPanel(message: message)
-            // 激活应用尽可能提升窗口显示的优先级
-            NSApp.activate(ignoringOtherApps: true)
             self.dismissToast(after: duration)
         }
     }

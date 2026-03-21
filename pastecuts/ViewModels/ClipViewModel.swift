@@ -34,7 +34,7 @@ class ClipViewModel {
   // MARK: - Initialization
 
   private init() {
-    clipService = ClipService()
+    clipService = ClipService.shared
     setupClipboardMonitoring()
     setupStateObservation()
   }
@@ -264,10 +264,13 @@ class ClipViewModel {
     pasteboard.clearContents()
 
     if contents.count == 1 {
-      copySignleContent(contents[0], to: pasteboard)
+      copySingleContent(contents[0], to: pasteboard)
     } else {
       copyMultipleContents(contents, to: pasteboard)
     }
+
+    // 标记此次剪贴板变化为自己产生的，避免 ClipService 重复捕获
+    clipService.markSelfChange()
 
     // 将该项移动到最前面
     moveItemToFront(item)
@@ -298,7 +301,7 @@ class ClipViewModel {
     }
   }
 
-  private func copySignleContent(_ content: ClipContent, to pasteboard: NSPasteboard) {
+  private func copySingleContent(_ content: ClipContent, to pasteboard: NSPasteboard) {
     switch content.type {
     case .text, .link, .color:
       if let text = content.getText() {
@@ -315,8 +318,33 @@ class ClipViewModel {
         pasteboard.writeObjects([url as NSURL])
       }
     case .richText:
-      if let richText = content.getText() {
-        pasteboard.setString(richText, forType: .string)
+      // 按原始格式写入剪贴板，保留富文本格式信息
+      if let filePath = content.filePath,
+         let data = try? Data(contentsOf: URL(fileURLWithPath: filePath)) {
+        switch content.richTextFormat {
+        case .html:
+          if let htmlString = String(data: data, encoding: .utf8) {
+            pasteboard.setString(htmlString, forType: .html)
+            // 同时写入纯文本作为 fallback
+            pasteboard.setString(htmlString, forType: .string)
+          }
+        case .rtf:
+          pasteboard.setData(data, forType: .rtf)
+        case .rtfd:
+          pasteboard.setData(data, forType: NSPasteboard.PasteboardType("com.apple.rtfd"))
+        case .webArchive:
+          pasteboard.setData(data, forType: NSPasteboard.PasteboardType("com.apple.webarchive"))
+        case .attributed:
+          pasteboard.setData(data, forType: .rtf)
+        case .none:
+          // fallback to plain text
+          if let text = content.getText() {
+            pasteboard.setString(text, forType: .string)
+          }
+        }
+      } else if let text = content.getText() {
+        // fallback: 如果文件读取失败，降级为纯文本
+        pasteboard.setString(text, forType: .string)
       }
     }
   }
@@ -397,6 +425,8 @@ class ClipViewModel {
 
     if !plainTextContent.isEmpty {
       pasteboard.setString(plainTextContent, forType: .string)
+      // 标记此次剪贴板变化为自己产生的
+      clipService.markSelfChange()
       ToastManager.shared.showToast(message: "已复制为纯文本")
     } else {
       ToastManager.shared.showToast(message: "无文本内容可复制")

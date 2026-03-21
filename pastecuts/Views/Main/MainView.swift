@@ -52,11 +52,17 @@ struct MainView: View {
   }
   // MARK: - Subviews
   private var emptyStateView: some View {
-    Text("Nothing History")
-      .font(.system(size: 32))
-      // .fontWeight(.medium)
-      .foregroundColor(Color.gray.opacity(0.8))
-      .multilineTextAlignment(.center)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+    VStack(spacing: 12) {
+      Image(systemName: "clipboard")
+        .font(.system(size: 48))
+        .foregroundColor(Color.gray.opacity(0.5))
+      Text("暂无剪贴板记录")
+        .font(.system(size: 20, weight: .medium))
+        .foregroundColor(Color.gray.opacity(0.8))
+      Text("复制内容后会自动显示在这里")
+        .font(.system(size: 14))
+        .foregroundColor(Color.gray.opacity(0.5))
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
   }
 }

@@ -3,7 +3,7 @@ import SwiftData
 
 @Observable
 @MainActor
-class PersistenceManager: ObservableObject {
+class PersistenceManager {
     static let shared = PersistenceManager()
 
     var container: ModelContainer

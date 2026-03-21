@@ -17,7 +17,7 @@ struct AboutView: View {
             .font(.title)
             .fontWeight(.semibold)
           
-          Text("版本 1.0.0")
+          Text("版本 \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0")")
             .font(.subheadline)
             .foregroundStyle(.secondary)
         }

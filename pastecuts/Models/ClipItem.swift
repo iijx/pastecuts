@@ -60,17 +60,21 @@ final class ClipItem {
   }
   
   // Formatted time
-  var formattedTime: String {
+  private static let dateFormatter: DateFormatter = {
     let formatter = DateFormatter()
     formatter.dateStyle = .short
     formatter.timeStyle = .short
-    return formatter.string(from: createdAt ?? Date())
+    return formatter
+  }()
+
+  var formattedTime: String {
+    return ClipItem.dateFormatter.string(from: createdAt ?? Date())
   }
   
   // Description computed property
   var description: String {
     if contents?.count ?? 0 > 1 {
-      return "\(String(describing: contents?.count)) 个文件"
+      return "\(contents?.count ?? 0) 个文件"
     } else if contents?.isEmpty ?? true {
       return "空"
     } else {
@@ -113,9 +117,7 @@ final class ClipItem {
   }
 
   func removeContent(_ content: ClipContent) {
-    if var contents = contents {
-      contents.removeAll(where: { $0.id == content.id })
-    }
+    contents?.removeAll(where: { $0.id == content.id })
     // SwiftData automatically manages the inverse relationship
   }
 }

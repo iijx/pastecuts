@@ -38,7 +38,7 @@ struct MenuBarView: View {
           Image(systemName: "doc.on.clipboard")
           Text("显示应用")
           Spacer()
-          Text("⌘⇧E").font(.system(size: 12)).foregroundColor(.secondary)
+          Text("⌘⇧C").font(.system(size: 12)).foregroundColor(.secondary)
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, alignment: .leading)

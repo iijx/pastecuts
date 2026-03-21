@@ -249,7 +249,7 @@ struct ClipItemView: View {
       case .image:
         singleImageView
       case .images:
-        Text("多图片")
+        multipleImagesView
       case .file:
         singleFileView
       case .files:
