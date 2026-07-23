@@ -25,6 +25,7 @@ struct SettingRow<Content: View>: View {
 }
 
 struct SettingRowWithDivider<Content: View>: View {
+  @Environment(\.colorScheme) private var colorScheme
   let title: String
   let subtitle: String?
   let isLast: Bool
@@ -41,23 +42,25 @@ struct SettingRowWithDivider<Content: View>: View {
     VStack(spacing: 0) {
       HStack {
         Text(title)
-          .font(.system(size: 14))
+          .font(.system(size: 14, weight: .medium))
           .foregroundColor(.primary)
 
         Spacer()
         if let subtitle = subtitle {
           Text(subtitle)
-            .font(.system(size: 12))
-            .foregroundColor(.secondary)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundColor(PastecutsTheme.secondaryText(colorScheme))
         }
 
         content
       }
       .padding(.horizontal, 16)
-      .padding(.vertical, 12)
+      .padding(.vertical, 13)
 
       if !isLast {
-        Divider()
+        Rectangle()
+          .fill(PastecutsTheme.hairline(colorScheme))
+          .frame(height: 0.7)
           .padding(.leading, 16)
       }
     }
@@ -73,10 +76,10 @@ struct ShortcutDisplay: View {
 
   var body: some View {
     Text(shortcut)
-      .font(.system(.body, design: .monospaced))
+      .font(.system(size: 13, weight: .semibold, design: .monospaced))
       .foregroundStyle(.secondary)
       .padding(.horizontal, 8)
       .padding(.vertical, 4)
-      .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
+      .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
   }
 }

@@ -6,11 +6,13 @@ struct ClipTypeView: View {
   @Namespace private var tabNamespace // Namespace for matched geometry effect
   @State private var isCollapsed: Bool = false
   @State var appState = AppState.shared
+  @Environment(\.colorScheme) private var colorScheme
 
   // Define tab items for clarity and to pass to ForEach
   private let tabItems: [(type: FilterClipType, icon: String, title: String)] = [
     (.all, "square.grid.2x2", "全部"),
     (.displayType(.text), "text.word.spacing", "文本"),
+    (.displayType(.code), "chevron.left.forwardslash.chevron.right", "代码"),
     (.displayType(.image), "photo", "图片"),
     (.displayType(.link), "link", "链接"),
     (.displayType(.color), "paintpalette", "颜色"),
@@ -20,7 +22,8 @@ struct ClipTypeView: View {
   var body: some View {
     HStack(spacing: 0) {
       IconFolderBtn(isCollapsed: $isCollapsed)
-        .padding(.horizontal, 8)
+        .padding(.leading, 4)
+        .padding(.trailing, isCollapsed ? 4 : 2)
 
       if !isCollapsed {
         HStack(spacing: 4) {
@@ -35,12 +38,12 @@ struct ClipTypeView: View {
             )
           }
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 4)
+        .padding(4)
         .background(
           // The visible slider that animates its frame
-          RoundedRectangle(cornerRadius: 16)
-            .fill(Color("ActiveBg")) // Slider color
+          RoundedRectangle(cornerRadius: PastecutsTheme.controlCorner, style: .continuous)
+            .fill(PastecutsTheme.activeTint(colorScheme))
+            .background(RoundedRectangle(cornerRadius: PastecutsTheme.controlCorner, style: .continuous).fill(.thinMaterial))
             .matchedGeometryEffect(
               id: appState.selectedClipType, // ID matches the selected ClipType
               in: tabNamespace,
@@ -71,6 +74,7 @@ struct ClipTypeView: View {
 struct IconFolderBtn: View {
   @Binding var isCollapsed: Bool
   @State private var isHovered: Bool = false
+  @Environment(\.colorScheme) private var colorScheme
 
   var body: some View {
     Button(action: {
@@ -79,18 +83,11 @@ struct IconFolderBtn: View {
       }
     }) {
       Image(systemName: "chevron.left")
-        .font(.system(size: 11, weight: .medium))
+        .font(.system(size: 11, weight: .semibold))
         .rotationEffect(.degrees(isCollapsed ? 270 : 180)) // 注意这里的旋转方向与侧边栏相反
-        .frame(width: 24, height: 24)
-        .foregroundColor(isHovered ? .primary : .secondary)
-        .background(
-          Circle()
-            .stroke(Color.secondary.opacity(0.2), lineWidth: 1)
-            .background(
-              Circle()
-                .fill(isHovered ? Color("PanelBg").opacity(0.05) : Color.clear)
-            )
-        )
+        .frame(width: 28, height: 32)
+        .foregroundColor(isHovered ? .primary : PastecutsTheme.secondaryText(colorScheme))
+        .glassControl(RoundedRectangle(cornerRadius: 12, style: .continuous), isActive: isHovered)
     }
     .buttonStyle(PlainButtonStyle())
     .onHover { hovering in

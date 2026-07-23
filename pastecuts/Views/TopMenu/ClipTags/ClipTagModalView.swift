@@ -58,7 +58,7 @@ struct ClipTagModalView: View {
       // Header
       HStack {
         Text(isAdding ? "添加新标签" : "编辑标签")
-          .font(.system(size: 14, weight: .medium))
+          .font(.system(size: 15, weight: .semibold))
           .foregroundColor(.primary)
         Spacer()
         
@@ -74,9 +74,10 @@ struct ClipTagModalView: View {
       }
       .padding(.bottom, 10)
       
-      // first divider color is black
-      Divider().foregroundColor(colorScheme == .dark ? .black : .gray)
-      Divider().foregroundColor(colorScheme == .dark ? .gray : .black).padding(.bottom, 14)
+      Rectangle()
+        .fill(PastecutsTheme.hairline(colorScheme))
+        .frame(height: 0.7)
+        .padding(.bottom, 14)
       
       // Name field section
         TextField("输入标签名称", text: $clipTagName)
@@ -85,10 +86,7 @@ struct ClipTagModalView: View {
           .padding(.horizontal, 12)
           .frame(height: 44) // Increased height
           .frame(maxWidth: .infinity)
-          .background(
-            RoundedRectangle(cornerRadius: 8)
-              .strokeBorder(colorScheme == .dark ? Color.white.opacity(0.15) : Color.black.opacity(0.1), lineWidth: 1)
-          )
+          .glassControl(RoundedRectangle(cornerRadius: PastecutsTheme.controlCorner, style: .continuous), isActive: nameFieldFocused)
           .focused($nameFieldFocused)
           .onChange(of: nameFieldFocused) { oldValue, newValue in
             isNameFocused = newValue
@@ -117,8 +115,8 @@ struct ClipTagModalView: View {
       .padding(.horizontal, 12)
       .padding(.vertical, 6)
       .background(
-        RoundedRectangle(cornerRadius: 16)
-          .fill(Color("ActiveBg"))
+        RoundedRectangle(cornerRadius: PastecutsTheme.controlCorner, style: .continuous)
+          .fill(PastecutsTheme.controlTint(colorScheme))
       )
       .frame(height: 28)
       .fixedSize(horizontal: true, vertical: false)
@@ -142,7 +140,7 @@ struct ClipTagModalView: View {
       .frame(height: 40)
       .frame(maxWidth: .infinity)
       .background(
-        RoundedRectangle(cornerRadius: 8)
+        RoundedRectangle(cornerRadius: PastecutsTheme.controlCorner, style: .continuous)
           .fill(clipTagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? Color.blue.opacity(0.3) : Color.blue)
       )
       .foregroundColor(.primary)
@@ -165,13 +163,11 @@ struct ClipTagModalView: View {
       }
     }
     .padding(14)
-    .background(
-      RoundedRectangle(cornerRadius: 16)
-        .fill(colorScheme == .dark ? 
-              Material.ultraThickMaterial : 
-              Material.regularMaterial)
-        .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.5 : 0.2), 
-                radius: 20, x: 0, y: 10)
+    .glassPanel(
+      RoundedRectangle(cornerRadius: PastecutsTheme.panelCorner, style: .continuous),
+      tintOpacity: 0.92,
+      shadowRadius: 24,
+      shadowY: 12
     )
     .frame(width: 360)
     .transition(.opacity.combined(with: .scale(scale: 0.95)))

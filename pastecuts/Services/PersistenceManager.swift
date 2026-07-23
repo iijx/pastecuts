@@ -16,16 +16,66 @@ class PersistenceManager {
 
     /// Switches the storage type between local and iCloud.
     /// This involves creating a new container and migrating data.
-    func switchStorage(iCloudSync: Bool) {
+    @discardableResult
+    func switchStorage(iCloudSync: Bool) -> ModelContainer {
+        let oldContainer = self.container
         let newContainer = Self.createContainer(iCloudSync: iCloudSync)
-        
-        // This is the place for data migration logic.
-        // For now, we will just switch, but this means data will not be preserved.
-        // We will address migration in the next step.
-        print("Switching container. Data migration logic needs to be added here.")
+
+        migrateDataIfNeeded(from: oldContainer, to: newContainer)
 
         // Switch to the new container
         self.container = newContainer
+        return newContainer
+    }
+
+    private func migrateDataIfNeeded(from oldContainer: ModelContainer, to newContainer: ModelContainer) {
+        let oldContext = ModelContext(oldContainer)
+        let newContext = ModelContext(newContainer)
+
+        do {
+            let existingItemCount = try newContext.fetchCount(FetchDescriptor<ClipItem>())
+            let existingTagCount = try newContext.fetchCount(FetchDescriptor<ClipTag>())
+            guard existingItemCount == 0 && existingTagCount == 0 else {
+                print("Skipping storage migration because destination already contains data.")
+                return
+            }
+
+            let oldTags = try oldContext.fetch(FetchDescriptor<ClipTag>())
+            let oldItems = try oldContext.fetch(FetchDescriptor<ClipItem>())
+            var tagById: [UUID: ClipTag] = [:]
+
+            for oldTag in oldTags {
+                let tagCopy = ClipTag(id: oldTag.id, name: oldTag.name, colorHex: oldTag.colorHex)
+                tagCopy.createdAt = oldTag.createdAt
+                newContext.insert(tagCopy)
+                tagById[oldTag.id] = tagCopy
+            }
+
+            for oldItem in oldItems {
+                let itemCopy = ClipItem(id: oldItem.id, sourceAppBundleIdentifier: oldItem.sourceAppBundleIdentifier)
+                itemCopy.searchableTextSnippetLowercased = oldItem.searchableTextSnippetLowercased
+                itemCopy.createdAt = oldItem.createdAt
+                itemCopy.displayTypeRaw = oldItem.displayTypeRaw
+                itemCopy.contents = oldItem.contents?.map { oldContent in
+                    ClipContent(
+                        id: oldContent.id,
+                        type: oldContent.type,
+                        text: oldContent.text,
+                        filePath: oldContent.filePath,
+                        sandboxFilePath: oldContent.sandboxFilePath,
+                        isLikelyCode: oldContent.isLikelyCode,
+                        richTextFormat: oldContent.richTextFormat
+                    )
+                } ?? []
+                itemCopy.clipTags = oldItem.clipTags?.compactMap { tagById[$0.id] } ?? []
+                newContext.insert(itemCopy)
+            }
+
+            try newContext.save()
+            print("Migrated \(oldItems.count) clipboard items and \(oldTags.count) tags to the new storage.")
+        } catch {
+            print("Storage migration failed: \(error)")
+        }
     }
 
     /// Creates a ModelContainer based on the sync preference.

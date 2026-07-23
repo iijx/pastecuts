@@ -15,25 +15,25 @@ struct SearchBar: View {
   @Environment(\.colorScheme) private var colorScheme
   
   var backgroundView: some View {
-      RoundedRectangle(cornerRadius: 16)
-        .fill(Color("ActiveBg"))
-        .background(RoundedRectangle(cornerRadius: 16).fill(.ultraThinMaterial))
+    RoundedRectangle(cornerRadius: PastecutsTheme.controlCorner, style: .continuous)
+      .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.55))
+      .background(RoundedRectangle(cornerRadius: PastecutsTheme.controlCorner, style: .continuous).fill(.thinMaterial))
   }
   
   var overlayView: some View {
-    RoundedRectangle(cornerRadius: 16)
-      .stroke(Color("ActiveBg"), lineWidth: 0.5)
+    RoundedRectangle(cornerRadius: PastecutsTheme.controlCorner, style: .continuous)
+      .stroke(PastecutsTheme.stroke(colorScheme), lineWidth: 0.7)
   }
   
   var body: some View {
     HStack {
       Image(systemName: "magnifyingglass")
-        .foregroundColor(colorScheme == .dark ? .white.opacity(0.6) : .black.opacity(0.5))
-        .font(.system(size: 18, weight: .medium))
+        .foregroundColor(PastecutsTheme.secondaryText(colorScheme))
+        .font(.system(size: 15, weight: .semibold))
         .padding(.leading, 4)
       TextField(placeholder, text: $searchText)
         .textFieldStyle(.plain)
-        .font(.system(size: 15))
+        .font(.system(size: 14, weight: .medium))
         .padding(.horizontal, 2)
         .frame(maxHeight: .infinity)
         .foregroundColor(.primary)
@@ -46,7 +46,7 @@ struct SearchBar: View {
           onSearchChanged?("")
         }) {
           Image(systemName: "xmark.circle.fill")
-            .foregroundColor(colorScheme == .dark ? .white.opacity(0.5) : .black.opacity(0.4))
+            .foregroundColor(PastecutsTheme.secondaryText(colorScheme))
             .font(.system(size: 16, weight: .medium))
         }
         .buttonStyle(PlainButtonStyle())
@@ -61,18 +61,11 @@ struct SearchBar: View {
         }
       }
     }
-    .frame(width: (NSScreen.main?.frame.width ?? 1000) * 0.2, height: 38)
+    .frame(width: min(max((NSScreen.main?.frame.width ?? 1000) * 0.2, 220), 360), height: 38)
     .padding(.horizontal, 10)
     .background(backgroundView)
     .overlay(overlayView)
-    // .shadow(
-    //     color: colorScheme == .dark 
-    //         ? Color.black.opacity(0.3)
-    //         : Color.black.opacity(0.08),
-    //     radius: colorScheme == .dark ? 8 : 4,
-    //     x: 0,
-    //     y: colorScheme == .dark ? 3 : 2
-    // )
+    .shadow(color: PastecutsTheme.shadow(colorScheme).opacity(0.35), radius: 6, x: 0, y: 3)
   }
 }
 

@@ -38,8 +38,8 @@ struct ClipTagBarView: View {
         }
         addButton
       }
-      .padding(.horizontal, 12)
-      .padding(.vertical, 8)
+      .padding(.horizontal, 8)
+      .padding(.vertical, 7)
       .animation(.spring(response: 0.5, dampingFraction: 0.7), value: clipTagViewModel.allTags.count)
     }
     .frame(maxHeight: .infinity)
@@ -59,11 +59,10 @@ struct ClipTagBarView: View {
       self.showClipTagModalView = true
     }) {
       Image(systemName: "plus")
-        .font(.system(size: 12, weight: .medium))
-        .foregroundColor(colorScheme == .dark ? .white : .black)
-        .frame(width: 24, height: 24)
-        .background(colorScheme == .dark ? Color.white.opacity(0.2) : Color.black.opacity(0.1))
-        .clipShape(Circle())
+        .font(.system(size: 12, weight: .semibold))
+        .foregroundColor(.primary)
+        .frame(width: 30, height: 32)
+        .glassControl(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
     .buttonStyle(PlainButtonStyle())
     .help("添加新标签")

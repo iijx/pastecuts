@@ -6,17 +6,15 @@ struct GeneralSettingsView: View {
   @AppStorage("showInMenuBar") private var showInMenuBar = true
 
   @State private var isLoginItemEnabled = false
-
   private let persistenceManager = PersistenceManager.shared
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         Text("通用")
-          .font(.title2)
-          .fontWeight(.semibold)
-          .padding(.bottom, 20)
-          .padding(.horizontal, 16)
+          .font(.system(size: 22, weight: .semibold))
+          .padding(.bottom, 18)
+          .padding(.horizontal, 20)
 
         VStack(spacing: 0) {
           SettingRowWithDivider(title: "登录时打开", isLast: false) {
@@ -31,7 +29,8 @@ struct GeneralSettingsView: View {
           SettingRowWithDivider(title: "iCloud 同步", subtitle: iCloudSync ? "已启用" : "已停用", isLast: false) {
             Toggle("", isOn: $iCloudSync)
               .onChange(of: iCloudSync) { oldValue, newValue in
-                  persistenceManager.switchStorage(iCloudSync: newValue)
+                  let container = persistenceManager.switchStorage(iCloudSync: newValue)
+                  AppBootstrap.shared.configure(container: container)
               }
               .toggleStyle(.switch)
               .labelsHidden()
@@ -44,15 +43,17 @@ struct GeneralSettingsView: View {
           }
 
         }
-        .overlay(
-          RoundedRectangle(cornerRadius: 8)
-            .stroke(Color(NSColor.separatorColor), lineWidth: 1)
+        .glassPanel(
+          RoundedRectangle(cornerRadius: PastecutsTheme.cardCorner, style: .continuous),
+          tintOpacity: 0.72,
+          shadowRadius: 10,
+          shadowY: 4
         )
-        .cornerRadius(8)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 20)
 
         Spacer()
       }
+      .padding(.vertical, 20)
     }
     .onAppear(perform: syncLoginItemStatus)
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

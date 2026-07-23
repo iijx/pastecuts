@@ -9,8 +9,9 @@ struct ClipContentViews {
   @ViewBuilder
   static func rawTextView(_ text: String) -> some View {
     Text(text)
-      .font(.system(size: 12))
-      .lineLimit(8)
+      .font(.system(size: 12.5, weight: .regular))
+      .lineSpacing(2)
+      .lineLimit(9)
       .foregroundColor(Color.primary.opacity(0.85))
       .frame(maxWidth: .infinity, alignment: .leading)
       .multilineTextAlignment(.leading)
@@ -20,13 +21,14 @@ struct ClipContentViews {
   static func codeSnippetView(_ code: String) -> some View {
     ScrollView {
       Text(code)
-        .font(.custom("Menlo", size: 11.5)) // 等宽字体
+        .font(.custom("Menlo", size: 11.5))
         .lineLimit(nil) // 允许无限行
         .foregroundColor(Color.primary.opacity(0.9))
         .frame(maxWidth: .infinity, alignment: .leading)
         .multilineTextAlignment(.leading)
-        .padding(EdgeInsets(top: 0, leading: 0, bottom: 5, trailing: 0)) // 底部留一点空间给滚动条
+        .padding(10)
     }
+    .background(.black.opacity(0.08), in: RoundedRectangle(cornerRadius: PastecutsTheme.compactCorner, style: .continuous))
     .frame(maxHeight: 180) // 限制最大高度，超出则滚动
   }
   
@@ -50,8 +52,7 @@ struct ClipContentViews {
           .foregroundColor(.primary)
           .padding(.horizontal, 12)
           .padding(.vertical, 6)
-          .background(Color.secondary.opacity(0.1))
-          .cornerRadius(6)
+          .background(.thinMaterial, in: RoundedRectangle(cornerRadius: PastecutsTheme.compactCorner, style: .continuous))
         
         // 显示转换后的其他格式
         if let additionalFormats = getAdditionalColorFormats(from: colorText) {
@@ -194,7 +195,7 @@ struct ClipContentViews {
     Image(nsImage: nsImage)
       .resizable()
       .scaledToFit()
-      .cornerRadius(6)
+      .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
       .frame(maxWidth: itemWidth - 20, maxHeight: 180, alignment: .center)
   }
   
@@ -207,7 +208,7 @@ struct ClipContentViews {
           .scaledToFill() // 改为 Fill 以便裁剪和堆叠
           .frame(width: (itemWidth - 40) * (1 - CGFloat(index) * 0.1),
                  height: (180 - 20) * (1 - CGFloat(index) * 0.1))
-          .cornerRadius(6)
+          .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
           .shadow(color: Color.black.opacity(0.2), radius: 3, x: 0, y: 2)
           .offset(x: CGFloat(index) * 10, y: CGFloat(index) * 10) // 堆叠效果
       }
@@ -232,10 +233,11 @@ struct ClipContentViews {
       Image(nsImage: icon)
         .resizable()
         .scaledToFit()
-        .frame(width: itemWidth * 0.25, height: itemWidth * 0.25)
+        .frame(width: itemWidth * 0.24, height: itemWidth * 0.24)
+        .shadow(color: Color.black.opacity(0.16), radius: 8, x: 0, y: 4)
       VStack(alignment: .center, spacing: 2) {
         Text(url.lastPathComponent)
-          .font(.system(size: 12, weight: .medium))
+          .font(.system(size: 12, weight: .semibold))
           .foregroundColor(Color.primary)
           .lineLimit(2)
           .multilineTextAlignment(.center)
@@ -257,9 +259,10 @@ struct ClipContentViews {
       Image(systemName: iconSystemName)
         .resizable()
         .scaledToFit()
+        .symbolRenderingMode(.hierarchical)
         .frame(width: itemWidth * 0.3, height: itemWidth * 0.3)
       Text("\(count) 个文件")
-        .font(.subheadline)
+        .font(.system(size: 13, weight: .semibold))
         .foregroundColor(Color.secondary)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
@@ -269,7 +272,7 @@ struct ClipContentViews {
   @ViewBuilder
   static func emptyView() -> some View {
     Text("空内容")
-      .font(.callout)
+      .font(.system(size: 13, weight: .medium))
       .foregroundColor(Color.secondary)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
       .frame(minHeight: 100)

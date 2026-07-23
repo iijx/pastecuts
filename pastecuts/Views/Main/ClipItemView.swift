@@ -22,6 +22,7 @@ struct ClipItemView: View {
 
   let onSelect: () -> Void
   let onCopy: () -> Void
+  let onPaste: () -> Void
   let onCopyAsPlainText: () -> Void
   let onDelete: () -> Void
 
@@ -35,6 +36,7 @@ struct ClipItemView: View {
   private var basicOperationsMenu: some View {
     Group {
       Button("复制") { onCopy() }
+      Button("粘贴") { onPaste() }
       Button("复制为纯文本") { onCopyAsPlainText() }
 
       // 移动到标签子菜单（单选，系统自动 ✓）
@@ -100,8 +102,10 @@ struct ClipItemView: View {
   private var imageOperationsMenu: some View {
     Group {
       if case .image = item.displayType,
-         let fileURL = item.contents?.first(where: { $0.type == .image })?.getFileURL()
+         let imageContent = item.contents?.first(where: { $0.type == .image || $0.type == .file }),
+         let path = imageContent.filePath ?? imageContent.sandboxFilePath
       {
+        let fileURL = URL(fileURLWithPath: path)
         Button("复制路径") { ClipItemActions.copyPath(for: [fileURL]) }
         Button("在访达中显示") { ClipItemActions.revealInFinder([fileURL]) }
         Button("快速查看") { ClipItemActions.quickLookItem(fileURL) }
@@ -113,7 +117,11 @@ struct ClipItemView: View {
   private var multipleImagesMenu: some View {
     Group {
       if case .images = item.displayType {
-        let imageURLs = item.contents?.compactMap { $0.type == .image ? $0.getFileURL() : nil } ?? []
+        let imageURLs = item.contents?.compactMap { content -> URL? in
+          guard content.type == .image else { return nil }
+          guard let path = content.sandboxFilePath ?? content.filePath else { return nil }
+          return URL(fileURLWithPath: path)
+        } ?? []
         if !imageURLs.isEmpty {
           Button("复制路径") { ClipItemActions.copyPath(for: imageURLs) }
           Button("在访达中显示") { ClipItemActions.revealInFinder(imageURLs) }
@@ -134,9 +142,8 @@ struct ClipItemView: View {
   @ViewBuilder
   private func itemDescriptionTextView() -> some View {
     Text(itemDescription)
-      .font(.system(size: 13, weight: .medium))
+      .font(.system(size: 12, weight: .semibold))
       .foregroundColor(Color.primary.opacity(0.9))
-      .padding(.leading, 10)
       .lineLimit(1)
   }
 
@@ -147,8 +154,8 @@ struct ClipItemView: View {
         Image(nsImage: sourceAppIcon)
           .resizable()
           .aspectRatio(contentMode: .fit)
-          .frame(width: 20, height: 20)
-          .padding(.trailing, 10)
+          .frame(width: 18, height: 18)
+          .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
       }
     }
   }
@@ -158,6 +165,16 @@ struct ClipItemView: View {
     Group {
       if let text = item.contents?.first(where: { $0.type == .text || $0.type == .link })?.getText() {
         ClipContentViews.rawTextView(text)
+      } else {
+        ClipContentViews.emptyView()
+      }
+    }
+  }
+
+  private var codeContentView: some View {
+    Group {
+      if let text = item.contents?.first(where: { $0.type == .text || $0.type == .link })?.getText() {
+        ClipContentViews.codeSnippetView(text)
       } else {
         ClipContentViews.emptyView()
       }
@@ -180,7 +197,7 @@ struct ClipItemView: View {
   private var singleImageView: some View {
     Group {
       if let fileContent = item.contents?.first(where: { $0.type == .file || $0.type == .image }),
-         let filePath = fileContent.sandboxFilePath,
+         let filePath = fileContent.sandboxFilePath ?? fileContent.filePath,
          let nsImage = NSImage(contentsOfFile: filePath)
       {
         // 从沙盒中读取图片文件
@@ -243,7 +260,7 @@ struct ClipItemView: View {
       case .text:
         textContentView
       case .code:
-        textContentView
+        codeContentView
       case .link:
         textContentView
       case .image:
@@ -264,7 +281,7 @@ struct ClipItemView: View {
         Text("无")
       }
     }
-    .padding(10)
+    .padding(14)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
   }
 
@@ -276,26 +293,36 @@ struct ClipItemView: View {
         Spacer()
         sourceAppIconView
       }
+      .padding(.horizontal, 12)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .frame(height: 36)
-      .background(.thinMaterial)
+      .frame(height: 40)
+      .background {
+        Rectangle()
+          .fill(.thinMaterial)
+          .overlay(Color.white.opacity(colorScheme == .dark ? 0.05 : 0.18))
+      }
+      .overlay(alignment: .bottom) {
+        Rectangle()
+          .fill(PastecutsTheme.hairline(colorScheme))
+          .frame(height: 0.7)
+      }
 
       // 内容区域
       contentAreaView
     }
     .frame(width: itemWidth, alignment: .top)
-    .background(.thickMaterial)
-    .cornerRadius(10)
-    .overlay(
-      RoundedRectangle(cornerRadius: 9)
-        .stroke(
-          isActive ? Color.accentColor : Color.gray.opacity(colorScheme == .dark ? 0.2 : 0.1),
-          lineWidth: isActive ? 2.5 : 1
-        )
-        .padding(0.5)
+    .clipShape(RoundedRectangle(cornerRadius: PastecutsTheme.cardCorner, style: .continuous))
+    .glassPanel(
+      RoundedRectangle(cornerRadius: PastecutsTheme.cardCorner, style: .continuous),
+      tintOpacity: isActive ? 1.0 : 0.68,
+      active: isActive,
+      shadowRadius: isActive ? 18 : 10,
+      shadowY: isActive ? 8 : 4
     )
-    .padding(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 0))
+    .scaleEffect(isActive ? 1.015 : 1.0)
+    .padding(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 0))
     .padding(.vertical, 8)
+    .animation(.spring(response: 0.26, dampingFraction: 0.82), value: isActive)
 
     .onTapGesture(count: 2) {
       self.onCopy()
@@ -307,6 +334,10 @@ struct ClipItemView: View {
     })
     .contextMenu {
       basicOperationsMenu
+      fileOperationsMenu
+      multipleFilesMenu
+      imageOperationsMenu
+      multipleImagesMenu
     }
   }
 }

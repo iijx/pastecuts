@@ -15,7 +15,7 @@ struct MainView: View {
         emptyStateView
       } else {
         ScrollView(.horizontal, showsIndicators: false) {
-          LazyHStack(spacing: 0) {
+          LazyHStack(spacing: 4) {
             ForEach(clipViewModel.filteredClipItems, id:\.id) { item in
               ClipItemView(
                 item: item,
@@ -25,6 +25,9 @@ struct MainView: View {
                 },
                 onCopy: {
                   clipViewModel.copyItemToClip(item)
+                },
+                onPaste: {
+                  clipViewModel.pasteItem(item)
                 },
                 onCopyAsPlainText: {
                   clipViewModel.copyItemAsPlainText(item)
@@ -45,6 +48,7 @@ struct MainView: View {
             }
           }
           .animation(.spring(response: 0.5, dampingFraction: 0.7), value: clipViewModel.filteredClipItems.count)
+          .padding(.trailing, 18)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
@@ -54,10 +58,11 @@ struct MainView: View {
   private var emptyStateView: some View {
     VStack(spacing: 12) {
       Image(systemName: "clipboard")
-        .font(.system(size: 48))
+        .font(.system(size: 44, weight: .light))
+        .symbolRenderingMode(.hierarchical)
         .foregroundColor(Color.gray.opacity(0.5))
       Text("暂无剪贴板记录")
-        .font(.system(size: 20, weight: .medium))
+        .font(.system(size: 19, weight: .semibold))
         .foregroundColor(Color.gray.opacity(0.8))
       Text("复制内容后会自动显示在这里")
         .font(.system(size: 14))

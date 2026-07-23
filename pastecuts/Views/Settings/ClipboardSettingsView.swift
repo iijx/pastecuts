@@ -5,6 +5,7 @@ struct ClipboardSettingsView: View {
   @State private var clipViewModel = ClipViewModel.shared
   @State private var showFirstAlert = false
   @State private var isCleaningExpired = false
+  @Environment(\.colorScheme) private var colorScheme
 
   // 定义非线性的时间选项
   private let retentionOptions: [(days: Int, label: String)] = [
@@ -34,22 +35,20 @@ struct ClipboardSettingsView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         Text("剪贴板")
-          .font(.title2)
-          .fontWeight(.semibold)
-          .padding(.bottom, 20)
-          .padding(.horizontal, 16)
+          .font(.system(size: 22, weight: .semibold))
+          .padding(.bottom, 18)
+          .padding(.horizontal, 20)
 
         VStack(spacing: 0) {
           SettingRowWithDivider(title: "", isLast: false) {
             VStack(alignment: .trailing, spacing: 12) {
               HStack {
                 Text("历史保存时长")
-                  .fontWeight(.medium)
+                  .font(.system(size: 14, weight: .medium))
                 Spacer()
                 // 显示当前选中的值
                 Text(selectedLabel)
-                  .font(.title3)
-                  .fontWeight(.medium)
+                  .font(.system(size: 18, weight: .semibold))
                   .foregroundColor(.accentColor)
               }
 
@@ -84,7 +83,7 @@ struct ClipboardSettingsView: View {
 
                       if shouldShowTick {
                         Rectangle()
-                          .fill(Color.gray.opacity(0.6))
+                          .fill(PastecutsTheme.hairline(colorScheme))
                           .frame(width: 1, height: 8)
                           .position(x: position * geometry.size.width, y: geometry.size.height / 2)
                       }
@@ -99,21 +98,21 @@ struct ClipboardSettingsView: View {
               HStack {
                 Text("天")
                   .font(.caption)
-                  .foregroundColor(.secondary)
+                  .foregroundColor(PastecutsTheme.secondaryText(colorScheme))
                 Spacer()
                 Text("月")
                   .font(.caption)
-                  .foregroundColor(.secondary)
+                  .foregroundColor(PastecutsTheme.secondaryText(colorScheme))
                 Spacer()
                 Text("年")
                   .font(.caption)
-                  .foregroundColor(.secondary)
+                  .foregroundColor(PastecutsTheme.secondaryText(colorScheme))
               }
               
               // 说明文字
               Text("超过设定时长的剪贴板记录将被自动删除")
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(PastecutsTheme.secondaryText(colorScheme))
                 .padding(.top, 4)
             }
           }
@@ -138,11 +137,13 @@ struct ClipboardSettingsView: View {
             .buttonStyle(.bordered)
           }
         }
-        .overlay(
-          RoundedRectangle(cornerRadius: 8)
-            .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+        .glassPanel(
+          RoundedRectangle(cornerRadius: PastecutsTheme.cardCorner, style: .continuous),
+          tintOpacity: 0.72,
+          shadowRadius: 10,
+          shadowY: 4
         )
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 20)
         .alert("确认清空", isPresented: $showFirstAlert) {
           Button("取消", role: .cancel) { }
           Button("继续", role: .destructive) {
@@ -156,6 +157,7 @@ struct ClipboardSettingsView: View {
 
         Spacer()
       }
+      .padding(.vertical, 20)
     }
   }
 }

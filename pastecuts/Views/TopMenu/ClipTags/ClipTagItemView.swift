@@ -14,18 +14,19 @@ struct ClipTagItemView: View {
     HStack(spacing: 8) {
       Circle()
         .fill(clipTag.color)
-        .frame(width: 12, height: 12)
+        .frame(width: 9, height: 9)
+        .overlay(Circle().stroke(Color.white.opacity(0.55), lineWidth: 0.6))
 
       Text(clipTag.name)
-        .font(.system(size: 13, weight: .medium))
+        .font(.system(size: 13, weight: .semibold))
         .foregroundColor(.primary)
         .lineLimit(1)
     }
     .padding(.horizontal, 12)
     .frame(maxHeight: .infinity)
-    .background(
-      RoundedRectangle(cornerRadius: 16)
-        .fill(isSelected ? Color("ActiveBg") : (isHovering ? Color("ActiveBg").opacity(0.4) : Color.clear))
+    .glassControl(
+      RoundedRectangle(cornerRadius: PastecutsTheme.controlCorner, style: .continuous),
+      isActive: isSelected || isHovering
     )
     .contentShape(Rectangle())
     .onTapGesture {

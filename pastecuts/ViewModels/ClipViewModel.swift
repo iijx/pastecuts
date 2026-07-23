@@ -73,6 +73,13 @@ class ClipViewModel {
 
   func setModelContext(_ context: ModelContext) {
     modelContext = context
+    Task {
+      await refreshItems()
+    }
+  }
+
+  func refreshItems() async {
+    await applyFilter()
   }
 
   // MARK: - Monitoring Control
@@ -199,7 +206,7 @@ class ClipViewModel {
     // 如果是 .all，不添加类型过滤谓词
 
     // 搜索过滤
-    let searchText = appState.searchText
+    let searchText = appState.searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     if !searchText.isEmpty {
         predicates.append(#Predicate<ClipItem> { item in
           return item.searchableTextSnippetLowercased?.contains(searchText) == true

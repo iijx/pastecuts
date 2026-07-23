@@ -56,7 +56,7 @@ enum ClipDisplayType: String, Codable, CaseIterable, Equatable {
       let firstContent: ClipContent = contents[0]
       switch firstContent.type {
       case .text:
-        return .text
+        return firstContent.isLikelyCode ? .code : .text
       case .color:
         return .color
       case .image:
@@ -82,7 +82,7 @@ enum ClipDisplayType: String, Codable, CaseIterable, Equatable {
           return .files
         } else {
           let isSingleImage = isImageFile(url: URL(fileURLWithPath: fileContents[0].filePath ?? ""))          // let isSingleImage = isImageFile(url: URL(fileURLWithPath: fileContents[0].filePath ?? ""))
-          return isSingleImage ?.image : .file;
+          return isSingleImage ? .image : .file
         }
         
         // // 过滤掉文本内容是文件路径的情况（compactMap 会自动过滤 nil）
@@ -147,6 +147,9 @@ enum ClipDisplayType: String, Codable, CaseIterable, Equatable {
       let hasText = contents.contains { $0.type == .text }
       print("hasRichText or hasText", hasRichText, hasText)
       if hasRichText || hasText {
+        if contents.contains(where: { $0.type == .text && $0.isLikelyCode }) {
+          return .code
+        }
         return .text
       }
       

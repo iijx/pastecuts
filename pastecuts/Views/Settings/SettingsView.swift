@@ -3,17 +3,22 @@ import SwiftUI
 // 现代化的设置窗口视图
 struct SettingsView: View {
   @State private var selectedTab = 0
+  @Environment(\.colorScheme) private var colorScheme
 
   var body: some View {
     HStack(spacing: 0) {
       sidebarView
       Rectangle()
-        .fill(Color.gray.opacity(0.3))
+        .fill(PastecutsTheme.hairline(colorScheme))
         .frame(width: 1)
         .ignoresSafeArea(.all, edges: .top) // 自定义分割线
       contentView
     }
-    .frame(minWidth: 320, maxWidth: 550, minHeight: 480)
+    .background {
+      VisualEffectView(material: .hudWindow, blendingMode: .behindWindow)
+      Color(nsColor: .windowBackgroundColor).opacity(colorScheme == .dark ? 0.22 : 0.08)
+    }
+    .frame(minWidth: 360, maxWidth: 620, minHeight: 500)
   }
 
   // MARK: - 子视图
@@ -25,9 +30,9 @@ struct SettingsView: View {
       }
       Spacer()
     }
-    .padding(.top, 16)
-    .padding(.horizontal, 8)
-    .frame(width: 160)
+    .padding(.top, 18)
+    .padding(.horizontal, 10)
+    .frame(width: 168)
   }
 
   private func navigationButton(for index: Int) -> some View {
@@ -48,19 +53,17 @@ struct SettingsView: View {
       Spacer()
     }
     .padding(.horizontal, 8)
-    .padding(.vertical, 10)
-    .background(buttonBackground(for: index))
+    .padding(.vertical, 9)
+    .glassControl(
+      RoundedRectangle(cornerRadius: PastecutsTheme.controlCorner, style: .continuous),
+      isActive: selectedTab == index
+    )
     .foregroundColor(buttonForeground(for: index))
-    .cornerRadius(8) // 添加8像素圆角
     .contentShape(Rectangle())
   }
 
-  private func buttonBackground(for index: Int) -> Color {
-    selectedTab == index ? Color.accentColor : Color.clear
-  }
-
   private func buttonForeground(for index: Int) -> Color {
-    selectedTab == index ? .white : .secondary
+    selectedTab == index ? .primary : PastecutsTheme.secondaryText(colorScheme)
   }
 
   private var contentView: some View {
@@ -79,7 +82,6 @@ struct SettingsView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    // .background(Color(NSColor.windowBackgroundColor))
   }
 
   // MARK: - Tab配置
